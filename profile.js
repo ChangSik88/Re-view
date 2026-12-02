@@ -1,6 +1,6 @@
 "use strict";
 const api = ["localhost", "127.0.0.1"].includes(location.hostname)
-  ? "http://localhost:8000" : "https://re-view-uxww.onrender.com";
+  ? "http://localhost:8000" : "https://dreamdiary-h8zy.onrender.com";
 const el = id => document.getElementById(id);
 let token = "";
 let original;

@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://re-view-uxww.onrender.com"; // 배포 시 Render URL로 교체
+const API_BASE_URL = "https://dreamdiary-h8zy.onrender.com"; // 배포 시 Render URL로 교체
 
 function formatKoreanDate(isoDate) {
   const [, month, day] = isoDate.split("-").map(Number);

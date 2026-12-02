@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://re-view-uxww.onrender.com"; // 배포 시 Render URL로 교체
+const API_BASE_URL = "https://dreamdiary-h8zy.onrender.com"; // 배포 시 Render URL로 교체
 
 // 데모 남용 방지용 방문자 식별자(ADR 0002). 쿠키가 아니라 localStorage — WEB과 BE가
 // 다른 도메인이라 쿠키를 쓰면 서드파티 쿠키가 되어 Safari 등에서 조용히 차단된다.
