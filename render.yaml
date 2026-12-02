@@ -48,10 +48,11 @@ services:
         sync: false
       - key: SERVER_BASE_URL
         sync: false
-      # 토스 파트너 API mTLS 인증서. 파일이 아니라 PEM 내용 전체를 붙여 넣는다(저장소에 두지 않는다).
-      - key: TOSS_MTLS_CERT_PEM
+      # 토스 파트너 API mTLS 인증서. Render Secret Files로 올린 파일 경로를 적는다(저장소에 두지 않는다).
+      # 예: /etc/secrets/toss_cert.pem, /etc/secrets/toss_key.pem. 코드는 PATH를 PEM보다 먼저 쓴다.
+      - key: TOSS_MTLS_CERT_PATH
         sync: false
-      - key: TOSS_MTLS_KEY_PEM
+      - key: TOSS_MTLS_KEY_PATH
         sync: false
       # 미니앱 포인트 프로모션 코드(콘솔 프로모션 코드 ID). 테스트 지급 때는 값 앞에 TEST_를 붙이고, 끝나면 실제 코드로 되돌린다.
       - key: TOSS_PROMO_FIRST_CODE
