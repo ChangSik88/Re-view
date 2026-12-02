@@ -5,7 +5,7 @@
 class Api {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://re-view-uxww.onrender.com',
+    defaultValue: 'https://dreamdiary-h8zy.onrender.com',
   );
 
   /// 서버가 localhost 주소를 담아 보내는 경우(로컬 개발)를 대비한 이미지 URL 보정.
