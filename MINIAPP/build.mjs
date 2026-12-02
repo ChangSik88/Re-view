@@ -46,7 +46,7 @@ cpSync("collection.css", "dist/collection.css");
 patch("dist/index.html", [
   ["</head>", HIDE],
   ["</head>", `<link rel="stylesheet" href="collection.css" />\n</head>`],
-  ["</head>", `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" />
+  ["</head>", `<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
 </head>`],
   identityFirst("app.js"),
   [`<script src="app.js"></script>`, `<script src="app.js"></script>\n  <script src="collection.js"></script>`],

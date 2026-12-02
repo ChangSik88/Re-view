@@ -39,8 +39,10 @@
 body.home:not(.stage-done) .col-chip { display: none; }
 
 /* ── 팝업 ── */
-/* 팝업 안 모든 글자는 Jua(단일 굵기). 굵기 보정을 하지 않으므로 제목 기본 굵기도 푼다. */
-.col-pop, .col-pop * { font-family: Jua, sans-serif; font-weight: 400; }
+/* 팝업 안 모든 글자는 Pretendard. 제목과 카드 이름은 700, 본문과 라벨은 500. */
+.col-pop, .col-pop * { font-family: Pretendard, sans-serif; font-weight: 500; }
+.col-pop .col-title, .col-pop .col-tag, .col-pop .col-name, .col-pop .col-count,
+.col-pop .col-fail, .col-pop .col-retry { font-weight: 700; }
 
 .col-dim {
   position: fixed;
