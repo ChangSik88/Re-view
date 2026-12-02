@@ -48,3 +48,8 @@ services:
         sync: false
       - key: SERVER_BASE_URL
         sync: false
+      # 토스 파트너 API mTLS 인증서. 파일이 아니라 PEM 내용 전체를 붙여 넣는다(저장소에 두지 않는다).
+      - key: TOSS_MTLS_CERT_PEM
+        sync: false
+      - key: TOSS_MTLS_KEY_PEM
+        sync: false

@@ -29,7 +29,7 @@ rmSync("dist/profile.html");
 rmSync("dist/profile.js");
 
 // 토스 출시 체크리스트: 사용자 식별키 발급. SDK를 import해야 해서 이 파일만 묶는다.
-await build({ entryPoints: ["identity.js"], bundle: true, format: "iife", outfile: "dist/identity.js" });
+await build({ entryPoints: ["identity.js"], bundle: true, format: "iife", outfile: "dist/identity.js", define: { __API__: JSON.stringify(API) } });
 
 // 식별키 스크립트는 각 화면의 스크립트보다 먼저 실행되어야 한다.
 const identityFirst = (script) => {

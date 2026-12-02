@@ -1,0 +1,36 @@
+from datetime import datetime, timedelta
+import jwt
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+from app.core.security import SECRET_KEY, ALGORITHM
+from app.core.tossPartner import exchange_anon_key, TossPartnerError, TossPartnerUnavailable
+from app.repositories.miniappRepository import MiniappRepository
+
+router = APIRouter()
+
+# 일반 사용자 토큰의 sub는 숫자라서 get_current_user_id가 int()로 읽는다.
+# 접두사를 붙여 미니앱 토큰이 그쪽 인증을 통과하지 못하게 한다.
+SUB_PREFIX = "m:"
+
+
+class MiniappSessionRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=200)
+
+
+class MiniappSessionResponse(BaseModel):
+    token: str
+
+
+# 인가 코드를 토스 서버에서 교환해 식별키를 검증하고, 이후 요청에 쓸 토큰을 준다.
+# 클라이언트가 보낸 식별키 문자열은 믿지 않는다.
+@router.post("/session", response_model=MiniappSessionResponse)
+async def create_session(body: MiniappSessionRequest):
+    try:
+        anon_key = await exchange_anon_key(body.code)
+    except TossPartnerError as e:
+        raise HTTPException(status_code=401, detail="식별 코드가 유효하지 않아요. 다시 시도해 주세요.")
+    except TossPartnerUnavailable:
+        raise HTTPException(status_code=503, detail="지금은 사용자 확인을 할 수 없어요.")
+    user = await MiniappRepository().upsert_user(anon_key)
+    payload = {"sub": f"{SUB_PREFIX}{user.miniapp_user_id}", "exp": datetime.now() + timedelta(days=7)}
+    return {"token": jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)}

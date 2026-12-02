@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.db import db
 from app.repositories.userRepositories import UserRepository
 from fastapi.staticfiles import StaticFiles
-from app.api import userApi, chatApi, chatSessionApi, storeApi, reportApi, demoApi
+from app.api import userApi, chatApi, chatSessionApi, storeApi, reportApi, demoApi, miniappApi
 from contextlib import asynccontextmanager
 
 @asynccontextmanager
@@ -62,3 +62,4 @@ app.include_router(chatSessionApi.router, prefix="/chatting", tags=["Chat"])
 app.include_router(reportApi.router,prefix="/report",tags=["Chat"])
 app.include_router(storeApi.router,prefix="/item",tags=["Store"])
 app.include_router(demoApi.router, prefix="/demo", tags=["Demo"])
+app.include_router(miniappApi.router, prefix="/miniapp", tags=["Miniapp"])
