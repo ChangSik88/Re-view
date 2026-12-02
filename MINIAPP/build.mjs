@@ -5,8 +5,7 @@ import { build } from "esbuild";
 const API = "https://re-view-uxww.onrender.com";
 
 // 토스 출시 체크리스트: 자체 뒤로가기와 토스 내비 뒤로가기 중복 금지, 자사 앱 설치 유도 금지.
-// 공유는 intoss:// 스킴이 필요해 2단계에서 SDK로 붙인다.
-const HIDE = `<style>.rk-back, .profile-link, #share-btn, #app-store-link { display: none !important; }</style>\n</head>`;
+const HIDE = `<style>.rk-back, .profile-link, #app-store-link { display: none !important; }</style>\n</head>`;
 
 // 찾을 문자열이 없으면 WEB/이 바뀐 것이다. 조용히 넘어가지 않고 빌드를 멈춘다.
 function patch(file, pairs) {
@@ -31,6 +30,9 @@ rmSync("dist/profile.js");
 // 토스 출시 체크리스트: 사용자 식별키 발급. SDK를 import해야 해서 이 파일만 묶는다.
 await build({ entryPoints: ["identity.js"], bundle: true, format: "iife", outfile: "dist/identity.js", define: { __API__: JSON.stringify(API) } });
 
+// 공유: 이미지 저장과 intoss:// 링크 공유 시트. SDK를 import해야 해서 이 파일도 묶는다.
+await build({ entryPoints: ["share.js"], bundle: true, format: "iife", outfile: "dist/share.js" });
+
 // 식별키 스크립트는 각 화면의 스크립트보다 먼저 실행되어야 한다.
 const identityFirst = (script) => {
   const tag = `<script src="${script}"></script>`;
@@ -40,5 +42,7 @@ const identityFirst = (script) => {
 const apiLine = [/^const API_BASE_URL = .*$/m, `const API_BASE_URL = "${API}";`];
 patch("dist/app.js", [apiLine]);
 patch("dist/ranking.js", [apiLine]);
-patch("dist/index.html", [["</head>", HIDE], identityFirst("app.js")]);
+patch("dist/index.html", [["</head>", HIDE], identityFirst("app.js"),
+  [`<script src="identity.js"></script>`, `<script src="identity.js"></script>
+  <script src="share.js"></script>`]]);
 patch("dist/ranking.html", [["</head>", HIDE], identityFirst("ranking.js")]);

@@ -134,7 +134,10 @@ function renderDetail(detail) {
   return p;
 }
 
+let lastReading = null;
+
 async function fillReading(reading) {
+  lastReading = reading;
   await renderCardArt(reading.imageUrl);
   document.getElementById("result-tag").textContent = reading.tag;
   document.getElementById("result-summary").textContent = reading.summary;
@@ -280,21 +283,135 @@ function retry() {
   window.scrollTo(0, 0);
 }
 
+// 공유 카드 이미지(9:16, 1080x1920). 꿈 원문은 넣지 않는다. 인스타 UI가 가리는 상단 270px, 하단 670px을 비우고
+// 그 사이 980px 안에 배치한다(2차 출처 환산값, 실기기 확인 필요). 여백을 바꾸려면 이 상수 둘만 고친다.
+const CARD_W = 1080;
+const CARD_H = 1920;
+const SAFE_TOP = 270;
+const SAFE_BOTTOM = CARD_H - 670;
+
+async function loadCardPhoto(imageUrl) {
+  if (!imageUrl) return null;
+  try {
+    const res = await fetch(new URL(imageUrl, API_BASE_URL).href);
+    if (!res.ok) return null;
+    // fetch로 받아 같은 출처 blob으로 그려야 canvas가 오염되지 않는다(toBlob이 막히지 않는다).
+    const img = new Image();
+    img.src = URL.createObjectURL(await res.blob());
+    await img.decode();
+    return img;
+  } catch (e) {
+    console.warn("공유 카드 사진 로딩 실패:", e);
+    return null;
+  }
+}
+
+function wrapLines(ctx, text, maxWidth, maxLines) {
+  const lines = [];
+  let line = "";
+  for (const ch of text) {
+    if (ctx.measureText(line + ch).width > maxWidth && line) {
+      lines.push(line);
+      line = ch.trimStart();
+    } else {
+      line += ch;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, maxLines);
+}
+
+async function makeShareCard(reading) {
+  await document.fonts.ready;
+  const photo = await loadCardPhoto(reading.imageUrl);
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
+  const ctx = canvas.getContext("2d");
+  const font = getComputedStyle(document.body).fontFamily;
+  const css = getComputedStyle(document.documentElement);
+  const ink = css.getPropertyValue("--ink").trim() || "#1f1b2e";
+  const sub = css.getPropertyValue("--sub").trim() || "#6b6b7b";
+  const point = css.getPropertyValue("--point").trim() || "#6e63ff";
+
+  ctx.fillStyle = "#f6f5ff";
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const cx = CARD_W / 2;
+
+  ctx.fillStyle = point;
+  ctx.font = `600 46px ${font}`;
+  ctx.fillText("나의 오늘 꿈 카드", cx, SAFE_TOP + 46);
+
+  const boxTop = SAFE_TOP + 80;
+  const boxW = 560;
+  const boxH = 470;
+  if (photo) {
+    const k = Math.min(boxW / photo.naturalWidth, boxH / photo.naturalHeight);
+    const w = photo.naturalWidth * k;
+    const h = photo.naturalHeight * k;
+    ctx.drawImage(photo, cx - w / 2, boxTop + (boxH - h) / 2, w, h);
+  }
+
+  ctx.fillStyle = ink;
+  ctx.font = `700 76px ${font}`;
+  ctx.fillText(reading.tag, cx, boxTop + boxH + 95);
+
+  ctx.fillStyle = sub;
+  ctx.font = `400 38px ${font}`;
+  wrapLines(ctx, reading.summary, 860, 2).forEach((line, i) => {
+    ctx.fillText(line, cx, boxTop + boxH + 165 + i * 54);
+  });
+
+  ctx.fillStyle = ink;
+  ctx.font = `700 50px ${font}`;
+  ctx.fillText("창식이의꿈", cx, SAFE_BOTTOM - 120);
+  ctx.fillStyle = point;
+  ctx.font = `500 36px ${font}`;
+  ctx.fillText("토스에서 창식이의꿈 검색", cx, SAFE_BOTTOM - 70);
+  ctx.fillStyle = sub;
+  ctx.font = `400 26px ${font}`;
+  ctx.fillText("AI 생성 해몽과 그림", cx, SAFE_BOTTOM - 25);
+
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+// 미니앱은 share.js(MINIAPP/)가 window.miniappShare를 심는다. 토스 SDK에 이미지 공유 API가 없어 저장 + 문구 공유다.
 async function share() {
   const btn = document.getElementById("share-btn");
-  const tag = document.getElementById("result-tag").textContent;
-  const payload = { title: "창식이의꿈", text: `오늘 내 꿈의 태그는 "${tag}"`, url: location.href };
+  if (!lastReading || btn.disabled) return;
+  btn.disabled = true;
   try {
-    if (navigator.share) {
-      await navigator.share(payload);
+    const blob = await makeShareCard(lastReading);
+    if (window.miniappShare) {
+      await window.miniappShare({ base64: await blobToBase64(blob), tag: lastReading.tag });
       return;
     }
-    await navigator.clipboard.writeText(location.href);
-    btn.textContent = "링크 복사됨";
-    setTimeout(() => { btn.textContent = "공유"; }, 1500);
+    const file = new File([blob], "dream-card.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: "창식이의꿈" });
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "dream-card.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   } catch (e) {
     // 사용자가 공유 창을 닫으면 AbortError가 난다. 알릴 일이 아니다.
     console.warn("공유 실패:", e);
+  } finally {
+    btn.disabled = false;
   }
 }
 
