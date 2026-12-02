@@ -310,6 +310,10 @@ document.getElementById("error-close").addEventListener("click", () => {
 });
 document.getElementById("error-retry").addEventListener("click", () => {
   document.getElementById("error-modal").hidden = true;
+  // 오류창을 연 채로 입력을 고쳤을 수 있어 입력창의 현재 값을 보낸다. 비었거나 길이가 틀리면 이전 문장으로 되돌린다.
+  const current = document.getElementById("dream-input").value.trim();
+  if (current.length >= 1 && current.length <= 500) lastDream = current;
+  document.getElementById("dream-input").value = lastDream;
   drawCard(lastDream);
 });
 
