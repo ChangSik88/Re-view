@@ -1,0 +1,276 @@
+/* 도감 팝업과 진입점(미니앱 전용). 색과 글꼴 변수는 home.css, style.css의 것을 쓴다. */
+
+.col-icon { display: inline-flex; }
+
+/* ── 진입점 ── */
+.col-entry {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1.5px solid #6E63FF;
+  border-radius: 999px;
+  background: #fff;
+  color: #6E63FF;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* 보이는 높이는 32px, 터치 영역은 44px. */
+.col-entry::after { content: ""; position: absolute; inset: -6px 0; }
+
+/* 결과 화면에서만, 카드 바로 아래에 둔다. */
+.col-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin: 0 0 14px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--point);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+body.home:not(.stage-done) .col-chip { display: none; }
+
+/* ── 팝업 ── */
+/* 팝업 안 모든 글자는 Jua(단일 굵기). 굵기 보정을 하지 않으므로 제목 기본 굵기도 푼다. */
+.col-pop, .col-pop * { font-family: Jua, sans-serif; font-weight: 400; }
+
+.col-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.col-pop {
+  display: flex;
+  flex-direction: column;
+  width: min(320px, calc(100vw - 40px));
+  height: min(600px, calc(100dvh - 140px));
+  padding: 20px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(31, 27, 46, 0.14);
+}
+
+.col-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.col-head .col-icon-btn:last-child { margin-left: auto; }
+
+.col-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.col-title {
+  margin: 0;
+  font-size: 20px;
+}
+.col-count {
+  color: var(--point);
+  font-size: 14px;
+}
+
+.col-bar {
+  flex-shrink: 0;
+  height: 6px;
+  margin: 14px 0;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.col-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--point);
+}
+
+.col-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.col-state {
+  margin: auto;
+  color: var(--sub);
+  font-size: 14px;
+}
+
+/* ── D1 그리드 ── */
+.col-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 10px;
+}
+
+.col-card {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  container-type: inline-size;
+  font: inherit;
+  text-align: center;
+}
+button.col-card { cursor: pointer; }
+
+.col-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: 3.5cqw;
+  background: var(--tint);
+  overflow: hidden;
+}
+.col-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.col-card.is-empty .col-photo {
+  border: 1.5px solid var(--line);
+  border-radius: 6cqw;
+  background: #fff;
+}
+
+.col-name {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-card.is-empty .col-name { color: var(--muted); }
+
+/* 카드 뒷면 문양. 안 모은 카드와 실패 아이콘이 쓴다. */
+.col-back {
+  position: absolute;
+  inset: 0;
+  background: var(--point);
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+.col-back::before,
+.col-back::after {
+  content: "";
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.col-back::before { width: 58%; border: 1.6px solid rgba(255, 255, 255, 0.8); }
+.col-back::after { width: 36%; border: 1px solid rgba(255, 255, 255, 0.5); }
+
+/* ── D2 ── */
+.col-detail { margin-top: 12px; text-align: center; }
+.col-big {
+  display: block;
+  width: 200px;
+  height: 300px;
+  margin: 0 auto;
+  border-radius: 7px;
+  background: var(--tint);
+}
+.col-tag {
+  margin: 16px 0 6px;
+  font-size: 24px;
+}
+.col-def {
+  margin: 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+.col-rule {
+  height: 1px;
+  margin: 16px 0;
+  border: 0;
+  background: var(--line);
+}
+.col-explain {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+  white-space: pre-line;
+}
+
+.col-info {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.col-info-label { color: var(--muted); font-size: 12px; }
+.col-info-value { font-size: 15px; }
+
+.col-ai {
+  flex-shrink: 0;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* ── D4 ── */
+.col-center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.col-mini {
+  position: relative;
+  width: 48px;
+  height: 72px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.col-fail { margin: 16px 0 6px; font-size: 18px; }
+.col-fail-sub { margin: 0 0 22px; color: var(--sub); font-size: 14px; }
+.col-retry {
+  height: 48px;
+  padding: 0 32px;
+  border: 1.5px solid var(--point);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--point);
+  font-size: 16px;
+  cursor: pointer;
+}

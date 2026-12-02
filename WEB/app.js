@@ -255,6 +255,7 @@ async function drawCard(dream) {
 
   // "나의 태그" 표시용. 서버는 방문자를 식별하지 않으므로 클라이언트가 세션 동안만 들고 있는다.
   sessionStorage.setItem("lastDreamTag", data.tag);
+  document.dispatchEvent(new CustomEvent("reading", { detail: { tag: data.tag } })); // 미니앱 도감 칩이 듣는다.
   showRemaining(data.remaining);
   // 사진을 받는 동안은 B2(카드를 고르는 중)에 머문다.
   await fillReading(readReading(data));
