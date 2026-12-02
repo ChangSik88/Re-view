@@ -1,13 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from app.api.dependencies import get_optional_miniapp_user
 from app.services.miniappService import MiniappService
+from app.services.miniappRewardService import MiniappRewardService
 from app.schemas.demoSchema import DemoInterpretRequest, DemoRankingResponse, DemoTarotResponse
 from app.services.demoService import DemoService, DemoRateLimitError, DemoUnavailableError
 
 router = APIRouter()
 demo_service = DemoService()
 miniapp_service = MiniappService()
+reward_service = MiniappRewardService()
 
 
 def _get_visitor_id(request: Request) -> str:
@@ -32,7 +34,10 @@ def _get_visitor_id(request: Request) -> str:
 # 타로 카드 형식 해몽. 옛 /interpret를 대체했다.
 @router.post("/tarot", response_model=DemoTarotResponse)
 async def tarot_dream(
-    body: DemoInterpretRequest, request: Request, miniapp_user=Depends(get_optional_miniapp_user)
+    body: DemoInterpretRequest,
+    request: Request,
+    background: BackgroundTasks,
+    miniapp_user=Depends(get_optional_miniapp_user),
 ):
     visitor_id = _get_visitor_id(request)
     try:
@@ -40,6 +45,8 @@ async def tarot_dream(
         # 미니앱 토큰이 있을 때만 도감에 넣는다. 웹 데모는 토큰이 없어 그대로 동작한다.
         if miniapp_user is not None:
             await miniapp_service.record_card(miniapp_user.miniapp_user_id, reading.tag)
+            # 토스 지급 호출은 느릴 수 있어 응답을 보낸 뒤에 한다. grant_for_dream은 실패를 로그만 남긴다.
+            background.add_task(reward_service.grant_for_dream, miniapp_user)
         return reading
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
