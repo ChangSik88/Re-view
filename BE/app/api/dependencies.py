@@ -23,3 +23,23 @@ async def get_current_user_id(credentials: HTTPAuthorizationCredentials = Depend
         raise HTTPException(status_code=401, detail="토큰이 만료되었습니다.")
     except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
         raise HTTPException(status_code=401, detail="유효하지 않은 토큰입니다.")
+
+
+# 미니앱 사용자(식별키 검증을 마친 사용자)용 인증. 호출될 때마다 last_seen을 갱신한다.
+async def get_miniapp_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    from app.api.miniappApi import SUB_PREFIX
+    from app.repositories.miniappRepository import MiniappRepository
+    try:
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        sub = payload["sub"]
+        if not sub.startswith(SUB_PREFIX):
+            raise ValueError
+        miniapp_user_id = int(sub[len(SUB_PREFIX):])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="토큰이 만료되었습니다.")
+    except (jwt.InvalidTokenError, KeyError, ValueError, TypeError, AttributeError):
+        raise HTTPException(status_code=401, detail="유효하지 않은 토큰입니다.")
+    user = await MiniappRepository().touch(miniapp_user_id)
+    if user is None:
+        raise HTTPException(status_code=401, detail="유효하지 않은 토큰입니다.")
+    return user
