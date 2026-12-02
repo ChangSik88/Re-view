@@ -110,6 +110,15 @@ model DiaryEntry {
   @@map("diary_entries")
 }
 
+model MiniappUser {
+  miniapp_user_id BigInt   @id(map: "PK_MINIAPP_USERS") @default(autoincrement())
+  anon_key        String   @unique(map: "UQ_MINIAPP_USERS_ANON_KEY") @db.VarChar(100) // 토스 익명 식별키(서버가 인가 코드 교환으로 검증한 값). users와 FK 없음
+  first_seen      DateTime @default(now()) @db.Timestamptz(6)
+  last_seen       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("miniapp_users")
+}
+
 model Item {
   item_id     BigInt      @id(map: "PK_ITEMS") @default(autoincrement())
   category_id BigInt
