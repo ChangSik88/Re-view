@@ -40,5 +40,15 @@ const identityFirst = (script) => {
 const apiLine = [/^const API_BASE_URL = .*$/m, `const API_BASE_URL = "${API}";`];
 patch("dist/app.js", [apiLine]);
 patch("dist/ranking.js", [apiLine]);
-patch("dist/index.html", [["</head>", HIDE], identityFirst("app.js")]);
+// 도감 팝업은 미니앱 전용이라 WEB/이 아닌 이 폴더에 두고 홈 화면에만 붙인다. app.js 뒤에 실행되어야 한다.
+cpSync("collection.js", "dist/collection.js");
+cpSync("collection.css", "dist/collection.css");
+patch("dist/index.html", [
+  ["</head>", HIDE],
+  ["</head>", `<link rel="stylesheet" href="collection.css" />\n</head>`],
+  ["</head>", `<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+</head>`],
+  identityFirst("app.js"),
+  [`<script src="app.js"></script>`, `<script src="app.js"></script>\n  <script src="collection.js"></script>`],
+]);
 patch("dist/ranking.html", [["</head>", HIDE], identityFirst("ranking.js")]);
