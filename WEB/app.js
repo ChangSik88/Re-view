@@ -314,6 +314,8 @@ document.getElementById("error-retry").addEventListener("click", () => {
   // 오류창을 연 채로 입력을 고쳤을 수 있어 입력창의 현재 값을 보낸다. 비었거나 길이가 틀리면 이전 문장으로 되돌린다.
   const current = document.getElementById("dream-input").value.trim();
   if (current.length >= 1 && current.length <= 500) lastDream = current;
+  // 첫 해몽에서 오류가 났다면 되돌릴 문장도 없다. 빈 문자열로 호출하면 400이라 입력 화면에 둔다.
+  if (!lastDream) return;
   document.getElementById("dream-input").value = lastDream;
   drawCard(lastDream);
 });
