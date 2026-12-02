@@ -25,8 +25,8 @@ async function saveAnonymousKey() {
 }
 
 // 서버에 인가 코드를 보내 검증된 토큰을 받아 둔다. 코드는 일회용(5분)이라 저장하지 않고 바로 보낸다.
-// 실패하면 토큰이 없을 뿐이고, 해몽 자체는 위 방문자 ID로 계속 동작한다.
-async function saveMiniappToken() {
+// 실패하면 토큰이 없을 뿐이고, 해몽 자체는 위 방문자 ID로 계속 동작한다(도감과 포인트만 건너뛴다).
+async function issueMiniappToken() {
   try {
     const { code } = await User.createAnonymousKeyAuthCode();
     const res = await fetch(`${API}/miniapp/session`, {
@@ -35,12 +35,33 @@ async function saveMiniappToken() {
       body: JSON.stringify({ code }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    localStorage.setItem(TOKEN_KEY, (await res.json()).token);
+    const { token } = await res.json();
+    localStorage.setItem(TOKEN_KEY, token);
+    return token;
   } catch (e) {
     console.warn("미니앱 토큰 발급 실패:", e);
+    return null;
   }
 }
-saveMiniappToken();
+let tokenReady = issueMiniappToken();
+
+// 만료 직전(1분 전)이거나 읽을 수 없으면 쓰지 않는다. 서버(JWT 7일)는 만료된 토큰을 조용히 무시한다.
+function isUsable(token) {
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(part)).exp * 1000 > Date.now() + 60000;
+  } catch (e) {
+    return false;
+  }
+}
+
+// 이번 실행에서 받은 토큰이 우선이고, 발급이 늦거나 실패하면 저장된 토큰이 유효할 때만 쓴다.
+async function currentToken() {
+  const fresh = await Promise.race([tokenReady, new Promise((resolve) => setTimeout(() => resolve(null), WAIT_MS))]);
+  if (fresh) return fresh;
+  const saved = localStorage.getItem(TOKEN_KEY);
+  return saved && isUsable(saved) ? saved : null;
+}
 
 const ready = Promise.race([
   saveAnonymousKey(),
@@ -49,10 +70,28 @@ const ready = Promise.race([
 
 // 식별키가 오기 전에 해몽을 누르면 app.js가 UUID를 이미 헤더에 담은 상태라, 보내기 직전에 다시 읽는다.
 const originalFetch = window.fetch;
+const withToken = async (input, init, token) => {
+  const headers = new Headers(init?.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  return originalFetch(input, { ...init, headers });
+};
+
 window.fetch = async (input, init) => {
   if (init?.headers?.[HEADER]) {
     await ready;
     init.headers[HEADER] = localStorage.getItem(STORAGE_KEY);
   }
-  return originalFetch(input, init);
+  const url = typeof input === "string" ? input : input.url;
+  // 우리 API 호출에만 토큰을 붙인다(세션 발급 자신과 외부 호출은 제외).
+  if (!url.startsWith(API) || url.startsWith(`${API}/miniapp/session`)) return originalFetch(input, init);
+
+  const token = await currentToken();
+  if (!token) return originalFetch(input, init);
+  const res = await withToken(input, init, token);
+  if (res.status !== 401) return res;
+  // 서버가 토큰을 거절했다(만료, 서명 변경 등). 새로 받아 한 번만 다시 보낸다.
+  localStorage.removeItem(TOKEN_KEY);
+  tokenReady = issueMiniappToken();
+  const retried = await tokenReady;
+  return retried ? withToken(input, init, retried) : res;
 };
