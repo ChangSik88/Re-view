@@ -53,3 +53,8 @@ services:
         sync: false
       - key: TOSS_MTLS_KEY_PEM
         sync: false
+      # 미니앱 포인트 프로모션 코드(콘솔 프로모션 코드 ID). 테스트 지급 때는 값 앞에 TEST_를 붙이고, 끝나면 실제 코드로 되돌린다.
+      - key: TOSS_PROMO_FIRST_CODE
+        sync: false
+      - key: TOSS_PROMO_DAILY_CODE
+        sync: false
