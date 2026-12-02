@@ -215,7 +215,7 @@
     const isNew = acquired !== null && !acquired.has(tag);
     if (acquired) acquired.add(tag);
     if (!isNew) return;
-    chip = el("button", "col-chip", "도감에 담겼어요 · 보러 가기");
+    chip = el("button", "col-chip", "도감에 담겼어요, 보러 가기");
     chip.type = "button";
     chip.addEventListener("click", () => open(chip));
     document.getElementById("result").prepend(chip);

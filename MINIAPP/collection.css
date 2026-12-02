@@ -1,3 +1,6 @@
+/* Pretendard 서브셋(OFL). 외부 CDN 없이 번들에 넣는다. 글자 목록은 fonts/subset-chars.txt, 새 글자가 생기면 다시 만든다. */
+@font-face { font-family: Pretendard; font-weight: 500; font-display: swap; src: url(fonts/Pretendard-Medium.subset.woff2) format("woff2"); }
+@font-face { font-family: Pretendard; font-weight: 700; font-display: swap; src: url(fonts/Pretendard-Bold.subset.woff2) format("woff2"); }
 /* 도감 팝업과 진입점(미니앱 전용). 색과 글꼴 변수는 home.css, style.css의 것을 쓴다. */
 
 .col-icon { display: inline-flex; }
