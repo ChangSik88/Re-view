@@ -295,7 +295,11 @@ async function loadCardPhoto(imageUrl) {
   try {
     const res = await fetch(new URL(imageUrl, API_BASE_URL).href);
     if (!res.ok) return null;
-    return await createImageBitmap(await res.blob());
+    // fetch로 받아 같은 출처 blob으로 그려야 canvas가 오염되지 않는다(toBlob이 막히지 않는다).
+    const img = new Image();
+    img.src = URL.createObjectURL(await res.blob());
+    await img.decode();
+    return img;
   } catch (e) {
     console.warn("공유 카드 사진 로딩 실패:", e);
     return null;
@@ -344,9 +348,9 @@ async function makeShareCard(reading) {
   const boxW = 560;
   const boxH = 470;
   if (photo) {
-    const k = Math.min(boxW / photo.width, boxH / photo.height);
-    const w = photo.width * k;
-    const h = photo.height * k;
+    const k = Math.min(boxW / photo.naturalWidth, boxH / photo.naturalHeight);
+    const w = photo.naturalWidth * k;
+    const h = photo.naturalHeight * k;
     ctx.drawImage(photo, cx - w / 2, boxTop + (boxH - h) / 2, w, h);
   }
 
