@@ -19,7 +19,7 @@ from app.core.db import db
 
 # 이미지는 app/static/storeImages/ 아래 git 추적 파일이라 재배포해도 유지된다.
 # FE의 Api.imageUrl()은 상대경로를 절대경로로 바꿔주지 않으므로 절대 URL로 넣는다.
-BASE_URL = "https://re-view-uxww.onrender.com"
+BASE_URL = "https://dreamdiary-h8zy.onrender.com"
 
 # storeService.get_store_list()가 이 세 이름으로 섹션을 가른다.
 CATEGORIES = ["다이어리", "악세서리", "기타"]

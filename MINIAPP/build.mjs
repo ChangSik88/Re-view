@@ -2,7 +2,7 @@
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 
-const API = "https://re-view-uxww.onrender.com";
+const API = "https://dreamdiary-h8zy.onrender.com";
 
 // 토스 출시 체크리스트: 자체 뒤로가기와 토스 내비 뒤로가기 중복 금지, 자사 앱 설치 유도 금지.
 // 공유는 intoss:// 스킴이 필요해 2단계에서 SDK로 붙인다.

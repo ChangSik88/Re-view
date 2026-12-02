@@ -20,7 +20,7 @@ jobs:
     permissions:
       contents: write
     env:
-      API_BASE_URL: https://re-view-uxww.onrender.com
+      API_BASE_URL: https://dreamdiary-h8zy.onrender.com
     steps:
       - uses: actions/checkout@v4
 
