@@ -26,7 +26,7 @@ def _pem_to_file(pem: str) -> str:
     # Render 환경변수에는 파일 대신 PEM 내용을 넣는다. httpx는 파일 경로만 받으므로 임시 파일로 쓴다.
     # 환경변수에 줄바꿈이 \n 두 글자로 들어오는 경우도 복원한다.
     f = tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False)
-    f.write(pem.replace("\n", "\n"))
+    f.write(pem.replace("\\n", "\n"))
     f.close()
     atexit.register(os.unlink, f.name)
     return f.name
