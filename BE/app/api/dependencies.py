@@ -6,6 +6,7 @@ from app.core.security import SECRET_KEY, ALGORITHM
 
 # 1. FastAPI의 내장 Bearer 토큰 처리기를 소환합니다.
 security = HTTPBearer()
+optional_security = HTTPBearer(auto_error=False)
 
 # 2. Header(None) 대신 Depends(security)를 사용합니다.
 async def get_current_user_id(credentials: HTTPAuthorizationCredentials = Depends(security)) -> int:
@@ -27,6 +28,21 @@ async def get_current_user_id(credentials: HTTPAuthorizationCredentials = Depend
 
 # 미니앱 사용자(식별키 검증을 마친 사용자)용 인증. 호출될 때마다 last_seen을 갱신한다.
 async def get_miniapp_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    return await _miniapp_user_from_token(credentials)
+
+
+# 토큰이 없어도 통과하는 변형. 해몽처럼 로그인 없이도 되는 엔드포인트가 "토큰이 있으면 기록"할 때 쓴다.
+# 토큰이 있는데 틀리거나 만료됐으면 401이 아니라 None이다. 해몽 자체를 막지 않는다.
+async def get_optional_miniapp_user(credentials: HTTPAuthorizationCredentials = Depends(optional_security)):
+    if credentials is None:
+        return None
+    try:
+        return await _miniapp_user_from_token(credentials)
+    except HTTPException:
+        return None
+
+
+async def _miniapp_user_from_token(credentials: HTTPAuthorizationCredentials):
     from app.api.miniappApi import SUB_PREFIX
     from app.repositories.miniappRepository import MiniappRepository
     try:

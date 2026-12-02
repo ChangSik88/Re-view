@@ -1,10 +1,13 @@
 from datetime import datetime, timedelta
 import jwt
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from app.api.dependencies import get_miniapp_user
 from app.core.security import SECRET_KEY, ALGORITHM
 from app.core.tossPartner import exchange_anon_key, TossPartnerError, TossPartnerUnavailable
 from app.repositories.miniappRepository import MiniappRepository
+from app.schemas.miniappSchema import CollectionResponse
+from app.services.miniappService import MiniappService
 
 router = APIRouter()
 
@@ -34,3 +37,9 @@ async def create_session(body: MiniappSessionRequest):
     user = await MiniappRepository().upsert_user(anon_key)
     payload = {"sub": f"{SUB_PREFIX}{user.miniapp_user_id}", "exp": datetime.now() + timedelta(days=7)}
     return {"token": jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)}
+
+
+# 내가 모은 카드 목록. 토큰이 필수다.
+@router.get("/collection", response_model=CollectionResponse)
+async def get_collection(user=Depends(get_miniapp_user)):
+    return await MiniappService().get_collection(user.miniapp_user_id)

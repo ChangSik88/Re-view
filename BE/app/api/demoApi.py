@@ -1,10 +1,13 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
+from app.api.dependencies import get_optional_miniapp_user
+from app.services.miniappService import MiniappService
 from app.schemas.demoSchema import DemoInterpretRequest, DemoRankingResponse, DemoTarotResponse
 from app.services.demoService import DemoService, DemoRateLimitError, DemoUnavailableError
 
 router = APIRouter()
 demo_service = DemoService()
+miniapp_service = MiniappService()
 
 
 def _get_visitor_id(request: Request) -> str:
@@ -28,10 +31,16 @@ def _get_visitor_id(request: Request) -> str:
 
 # 타로 카드 형식 해몽. 옛 /interpret를 대체했다.
 @router.post("/tarot", response_model=DemoTarotResponse)
-async def tarot_dream(body: DemoInterpretRequest, request: Request):
+async def tarot_dream(
+    body: DemoInterpretRequest, request: Request, miniapp_user=Depends(get_optional_miniapp_user)
+):
     visitor_id = _get_visitor_id(request)
     try:
-        return await demo_service.tarot(body.dream, visitor_id)
+        reading = await demo_service.tarot(body.dream, visitor_id)
+        # 미니앱 토큰이 있을 때만 도감에 넣는다. 웹 데모는 토큰이 없어 그대로 동작한다.
+        if miniapp_user is not None:
+            await miniapp_service.record_card(miniapp_user.miniapp_user_id, reading.tag)
+        return reading
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except DemoRateLimitError as e:
