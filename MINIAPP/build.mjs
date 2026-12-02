@@ -43,10 +43,11 @@ patch("dist/ranking.js", [apiLine]);
 // 도감 팝업은 미니앱 전용이라 WEB/이 아닌 이 폴더에 두고 홈 화면에만 붙인다. app.js 뒤에 실행되어야 한다.
 cpSync("collection.js", "dist/collection.js");
 cpSync("collection.css", "dist/collection.css");
-cpSync("fonts", "dist/fonts", { recursive: true, filter: (src) => !src.endsWith("subset-chars.txt") });
+cpSync("fonts", "dist/fonts", { recursive: true });
 patch("dist/index.html", [
   ["</head>", HIDE],
-  ["</head>", `<link rel="stylesheet" href="collection.css" />\n</head>`],
+  ["</head>", `<link rel="stylesheet" href="fonts/pretendard.css" />
+<link rel="stylesheet" href="collection.css" />\n</head>`],
   identityFirst("app.js"),
   [`<script src="app.js"></script>`, `<script src="app.js"></script>\n  <script src="collection.js"></script>`],
 ]);
