@@ -6,7 +6,7 @@ from typing import Dict, Optional, Tuple
 from google.genai.errors import ClientError
 
 from app.repositories.demoRepository import DemoRepository
-from app.core.ai.dreamKeywordHarness import load_dream_tags
+from app.core.ai.dreamKeywordHarness import DreamCase, load_dream_tags
 from app.services.tarotService import TarotService
 from app.schemas.demoSchema import DemoRankingResponse, DemoRankingItem, DemoTarotResponse
 
@@ -138,14 +138,14 @@ class DemoService:
             # 랭킹 집계는 부가 기능이다. 여기서 실패해도 해몽 결과는 그대로 돌려준다.
             print(f"데모 랭킹 집계 실패: {e}")
 
-    async def tarot(self, dream: str, visitor_id: str) -> DemoTarotResponse:
+    async def tarot(self, dream: str, visitor_id: str) -> Tuple[DemoTarotResponse, list[DreamCase]]:
         dream = self._clean_dream(dream)
         counted_date, new_visitor_count = self._reserve(visitor_id)
 
         try:
             # 시간이 넘으면 진행 중인 Gemini 호출을 취소하고 TimeoutError를 낸다. 아래 except가
             # 다른 실패와 똑같이 횟수를 되돌리고 503으로 바꾼다.
-            reading = await asyncio.wait_for(
+            reading, cases = await asyncio.wait_for(
                 self.tarot_service.create_reading(dream), timeout=TAROT_TIMEOUT_SECONDS
             )
         except Exception as e:
@@ -154,10 +154,11 @@ class DemoService:
             raise DemoUnavailableError(_gemini_quota_reason(e))
 
         await self._count_tag(reading.tag)
-        return DemoTarotResponse(
+        response = DemoTarotResponse(
             **reading.model_dump(),
             remaining=VISITOR_DAILY_LIMIT - new_visitor_count,
         )
+        return response, cases
 
     async def get_ranking(self) -> DemoRankingResponse:
         # 현재 태그 목록에 있는 행만 센다. 태그 전환 전의 옛 카테고리 행(뱀, 이빨 등)과

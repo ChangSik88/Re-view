@@ -70,6 +70,7 @@ flutter pub get
 | `DATABASE_URL` | PostgreSQL 접속 문자열 | 로컬 개발과 배포에서 값이 다르다 (아래 참고) |
 | `GEMINI_API_KEY` | 채팅 해몽·일기 생성·임베딩 (langchain이 자동 인식) | Google AI Studio 발급 키 |
 | `GEMINI_TEXT_API_KEY` | 웹 타로 해몽 `/demo/tarot` 전용 (선택, 비우면 `GEMINI_API_KEY` 사용) | 별도 Google 프로젝트의 AI Studio 발급 키 |
+| `DREAM_FEATURES_ENABLED` | 해몽 설명 부족 장면 수집 (선택, `true`일 때만 켜짐, [안내](docs/20-engineering/04-dream-gap-report.md)) | `false` |
 | `FLUX_API_KEY` | 꿈 이미지 생성 | FLUX 발급 키 |
 | `JWT_SECRET_KEY` | 액세스/리프레시 토큰 서명 | 임의의 긴 난수 문자열 |
 | `S3_ENDPOINT` | 스토리지 S3 엔드포인트 | `https://<project_ref>.storage.supabase.co/storage/v1/s3` |

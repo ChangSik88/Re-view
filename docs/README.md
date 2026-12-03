@@ -21,6 +21,7 @@
 **20-engineering**
 - [01-onboarding.md](20-engineering/01-onboarding.md) — 설치·실행·진행 이력
 - [03-frontend.md](20-engineering/03-frontend.md) — FE 코드 작성 패턴
+- [04-dream-gap-report.md](20-engineering/04-dream-gap-report.md) (해몽 설명 부족 장면 보고와 삭제)
 
 **30-design**
 - [01-design-tokens.md](30-design/01-design-tokens.md) — 색·타이포 실측값
