@@ -112,23 +112,24 @@ class DemoService:
             raise ValueError("꿈 내용은 1~500자로 입력해 주세요.")
         return dream
 
-    def _reserve(self, visitor_id: str) -> Tuple[date, int]:
+    def _reserve(self, visitor_id: str, limit_visitor: bool) -> Tuple[date, int]:
         # 확인과 증가 사이에 await를 두지 않는다. asyncio는 단일 스레드라 await가 없는
         # 구간은 원자적이다. 증가를 LLM 호출 뒤로 미루면 그 await에서 다른 요청들이
         # 전부 '증가 이전' 카운터를 보고 통과해 상한이 동시 요청 수만큼 새어나간다.
-        if self._get_visitor_count(visitor_id) >= VISITOR_DAILY_LIMIT:
+        if limit_visitor and self._get_visitor_count(visitor_id) >= VISITOR_DAILY_LIMIT:
             raise DemoRateLimitError("visitor")
         if self._get_global_count() >= self._global_limit:
             raise DemoRateLimitError("global")
 
         counted_date = _today_kst()
-        new_visitor_count = self._increment_visitor(visitor_id)
+        new_visitor_count = self._increment_visitor(visitor_id) if limit_visitor else 0
         self._increment_global()
         return counted_date, new_visitor_count
 
-    def _release(self, visitor_id: str, counted_date: date) -> None:
+    def _release(self, visitor_id: str, counted_date: date, limit_visitor: bool) -> None:
         # 실패한 시도가 사용자의 하루 한도를 깎지 않도록 되돌린다.
-        self._decrement_visitor(visitor_id, counted_date)
+        if limit_visitor:
+            self._decrement_visitor(visitor_id, counted_date)
         self._decrement_global(counted_date)
 
     async def _count_tag(self, tag: str) -> None:
@@ -138,9 +139,10 @@ class DemoService:
             # 랭킹 집계는 부가 기능이다. 여기서 실패해도 해몽 결과는 그대로 돌려준다.
             print(f"데모 랭킹 집계 실패: {e}")
 
-    async def tarot(self, dream: str, visitor_id: str) -> DemoTarotResponse:
+    # limit_visitor=False는 검증된 미니앱 토큰 요청이다. 방문자 하루 한도를 건너뛰고 전체 한도만 센다.
+    async def tarot(self, dream: str, visitor_id: str, limit_visitor: bool = True) -> DemoTarotResponse:
         dream = self._clean_dream(dream)
-        counted_date, new_visitor_count = self._reserve(visitor_id)
+        counted_date, new_visitor_count = self._reserve(visitor_id, limit_visitor)
 
         try:
             # 시간이 넘으면 진행 중인 Gemini 호출을 취소하고 TimeoutError를 낸다. 아래 except가
@@ -149,7 +151,7 @@ class DemoService:
                 self.tarot_service.create_reading(dream), timeout=TAROT_TIMEOUT_SECONDS
             )
         except Exception as e:
-            self._release(visitor_id, counted_date)
+            self._release(visitor_id, counted_date, limit_visitor)
             print(f"데모 타로 해몽 처리 실패: {e!r}")
             raise DemoUnavailableError(_gemini_quota_reason(e))
 

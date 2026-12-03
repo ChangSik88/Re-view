@@ -41,7 +41,8 @@ async def tarot_dream(
 ):
     visitor_id = _get_visitor_id(request)
     try:
-        reading = await demo_service.tarot(body.dream, visitor_id)
+        # 검증된 미니앱 토큰이면 방문자 하루 한도를 건너뛴다. 무료 2회와 광고 시청은 미니앱(ads.js)이 관리한다.
+        reading = await demo_service.tarot(body.dream, visitor_id, limit_visitor=miniapp_user is None)
         # 미니앱 토큰이 있을 때만 도감에 넣는다. 웹 데모는 토큰이 없어 그대로 동작한다.
         if miniapp_user is not None:
             await miniapp_service.record_card(miniapp_user.miniapp_user_id, reading.tag)
