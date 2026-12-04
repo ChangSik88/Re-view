@@ -168,6 +168,12 @@ async function watchAd(dream) {
   }
   reward = "used";
   adShowing = true;
+  const failOnce = () => {
+    if (!adShowing) return;
+    adShowing = false;
+    watching = false;
+    adFailed(dream);
+  };
   try {
     showFullScreenAd({
       options: { adGroupId: REWARD_ID },
@@ -186,24 +192,16 @@ async function watchAd(dream) {
           closeAsk();
           loadReward();
         }
-        if (event.type === "failedToShow") {
-          adShowing = false;
-          watching = false;
-          adFailed(dream);
-        }
+        if (event.type === "failedToShow") failOnce();
       },
       onError: (error) => {
         console.warn("보상형 광고 표시 실패:", error);
-        adShowing = false;
-        watching = false;
-        adFailed(dream);
+        failOnce();
       },
     });
   } catch (error) {
     console.warn("보상형 광고 표시 실패:", error);
-    adShowing = false;
-    watching = false;
-    adFailed(dream);
+    failOnce();
   }
 }
 
