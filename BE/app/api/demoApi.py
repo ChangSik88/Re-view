@@ -5,11 +5,13 @@ from app.services.miniappService import MiniappService
 from app.services.miniappRewardService import MiniappRewardService
 from app.schemas.demoSchema import DemoInterpretRequest, DemoRankingResponse, DemoTarotResponse
 from app.services.demoService import DemoService, DemoRateLimitError, DemoUnavailableError
+from app.services.dreamGapService import DreamGapService
 
 router = APIRouter()
 demo_service = DemoService()
 miniapp_service = MiniappService()
 reward_service = MiniappRewardService()
+gap_service = DreamGapService()
 
 
 def _get_visitor_id(request: Request) -> str:
@@ -45,12 +47,18 @@ async def tarot_dream(
         # 검증된 미니앱 토큰과 광고 포함 번들 헤더(X-Miniapp-Ads: 1)가 모두 있을 때만 방문자 하루 한도를 건너뛴다.
         # 광고가 없는 기존 출시 번들(-8)은 이 헤더가 없어 하루 3회 한도를 유지한다.
         limit_visitor = miniapp_user is None or not has_ads_bundle
-        reading = await demo_service.tarot(body.dream, visitor_id, limit_visitor=limit_visitor)
+        reading, cases = await demo_service.tarot(body.dream, visitor_id, limit_visitor=limit_visitor)
         # 미니앱 토큰이 있을 때만 도감에 넣는다. 웹 데모는 토큰이 없어 그대로 동작한다.
         if miniapp_user is not None:
             await miniapp_service.record_card(miniapp_user.miniapp_user_id, reading.tag)
             # 토스 지급 호출은 느릴 수 있어 응답을 보낸 뒤에 한다. grant_for_dream은 실패를 로그만 남긴다.
             background.add_task(reward_service.grant_for_dream, miniapp_user)
+        # 설명 부족 장면 수집도 응답 뒤에 한다. 스위치 확인과 실패 처리는 서비스가 한다.
+        # 미니앱은 토큰 발급에 실패해도 호출 출처(*.tossmini.com)로 구분한다. 출처 값은 저장하지 않는다.
+        from_miniapp = miniapp_user is not None or request.headers.get("origin", "").endswith(".tossmini.com")
+        background.add_task(
+            gap_service.collect, body.dream.strip(), cases, reading.tag, "miniapp" if from_miniapp else "web"
+        )
         return reading
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
