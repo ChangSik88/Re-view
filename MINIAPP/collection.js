@@ -189,13 +189,11 @@
 
   // ── D4 ──
   function showError() {
-    const mini = el("span", "col-mini");
-    mini.append(backFace());
     const retryBtn = el("button", "col-retry", "다시 시도");
     retryBtn.type = "button";
     retryBtn.addEventListener("click", load);
     const body = el("div", "col-center");
-    body.append(mini, el("p", "col-fail", "도감을 불러오지 못했어요"), el("p", "col-fail-sub", "잠시 후 다시 시도해 주세요"), retryBtn);
+    body.append(el("p", "col-fail", "도감을 불러오지 못했어요"), el("p", "col-fail-sub", "잠시 후 다시 시도해 주세요"), retryBtn);
     pop.replaceChildren(listHead(), body);
   }
 
