@@ -154,7 +154,7 @@ class DemoService:
             )
         except Exception as e:
             self._release(visitor_id, counted_date, limit_visitor)
-            print(f"데모 타로 해몽 처리 실패: {e!r}")
+            print(f"데모 타로 해몽 처리 실패: {type(e).__name__}")
             raise DemoUnavailableError(_gemini_quota_reason(e))
 
         await self._count_tag(reading.tag)
