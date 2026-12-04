@@ -174,7 +174,7 @@ button.col-card { cursor: pointer; }
 }
 .col-card.is-empty .col-name { color: var(--muted); }
 
-/* 카드 뒷면 문양. 안 모은 카드와 실패 아이콘이 쓴다. */
+/* 카드 뒷면 문양. 안 모은 카드가 쓴다. */
 .col-back {
   position: absolute;
   inset: 0;
@@ -257,14 +257,7 @@ button.col-card { cursor: pointer; }
   justify-content: center;
   text-align: center;
 }
-.col-mini {
-  position: relative;
-  width: 48px;
-  height: 72px;
-  border-radius: 6px;
-  overflow: hidden;
-}
-.col-fail { margin: 16px 0 6px; font-size: 18px; }
+.col-fail { margin: 0 0 6px; font-size: 18px; }
 .col-fail-sub { margin: 0 0 22px; color: var(--sub); font-size: 14px; }
 .col-retry {
   height: 48px;

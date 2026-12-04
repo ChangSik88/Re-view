@@ -1,12 +1,35 @@
 /* 미니앱 전용 광고 영역. 색 변수는 home.css의 것을 쓴다. */
 
-/* 결과 화면 맨 아래 배너. .result의 좌우 여백(24px)을 되돌려 화면 너비 100%를 쓴다.
-   SDK 3.0.5 이상은 102px 권장. 심의 표시나 줄바꿈으로 더 커질 수 있어 고정이 아니라 최소 높이로 둔다. */
+/* 결과 화면(.stage-done) 하단 고정 배너. .result의 transform에 갇히지 않게 body 바로 아래에 둔다. */
 .ad-banner {
-  margin: 32px -24px 0;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--ground-deep);
+  text-align: left;
+}
+
+/* SDK 3.0.5 이상은 102px 권장. 심의 표시나 줄바꿈으로 더 커질 수 있어 고정이 아니라 최소 높이로 둔다. */
+.ad-banner-slot {
+  width: 100%;
   min-height: 102px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
-  text-align: left; /* .result의 가운데 정렬이 광고 안으로 이어지지 않게 한다 */
+}
+
+body.home:not(.stage-done) .ad-banner {
+  display: none;
+}
+
+/* 고정 배너가 "다시 해보기" 버튼 등 결과 본문을 가리지 않게 하단 여백을 배너 높이만큼 더한다. */
+body.home.stage-done:has(> .ad-banner:not([hidden])) .result {
+  padding-bottom: calc(var(--ad-banner-h, calc(111px + max(8px, env(safe-area-inset-bottom, 0px)))) + 32px);
+}
+
+html:has(body.home.stage-done > .ad-banner:not([hidden])) {
+  scroll-padding-bottom: calc(var(--ad-banner-h, calc(111px + max(8px, env(safe-area-inset-bottom, 0px)))) + 16px);
 }
 
 #ad-watch:disabled {
