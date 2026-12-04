@@ -44,7 +44,7 @@ services:
         sync: false
       - key: FLUX_API_KEY
         sync: false
-      # 해몽 설명 부족 장면 수집 스위치. true일 때만 켜진다. 비워두면 꺼짐(기본값).
+      # 해몽 전수 익명 장면 수집 스위치. true일 때만 켜진다. 비워두면 꺼짐(기본값).
       # 수집 고지가 웹 배포와 미니앱 검수에 반영된 뒤에 켠다.
       - key: DREAM_FEATURES_ENABLED
         sync: false
