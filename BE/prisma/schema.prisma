@@ -98,6 +98,28 @@ model DemoDreamCount {
   @@map("demo_dream_counts")
 }
 
+// 해몽 설명이 부족했던 장면. 장면 하나가 한 행이다. 원문, 장면 문장, 식별키, 시각은 저장하지 않는다.
+// 설계: docs/50-specs/2026-12-03-dream-gap-collection-design.md
+model DemoDreamGap {
+  id            String   @id(map: "PK_DEMO_DREAM_GAPS") @default(uuid()) @db.Uuid
+  dream_id      String   @db.Uuid // 같은 꿈의 장면을 묶는 무작위 값
+  week_start    DateTime @db.Date // KST 주 시작일(월요일)
+  source        String   @db.VarChar(10) // web, miniapp
+  reason        String   @db.VarChar(20) // no_match, context_mismatch, underexplained, new_word
+  object_word   String?  @db.VarChar(8)
+  action_word   String?  @db.VarChar(8)
+  context_words String[] @db.VarChar(8)
+  place_word    String?  @db.VarChar(8)
+  person_type   String?  @db.VarChar(20)
+  emotion       String?  @db.VarChar(10)
+  object_node   String?  @db.VarChar(50)
+  action_node   String?  @db.VarChar(50)
+  tag           String   @db.VarChar(20)
+  match_path    String   @db.VarChar(20) // combo, action, object, tag_fallback
+
+  @@map("demo_dream_gaps")
+}
+
 model DiaryEntry {
   diary_entry_id BigInt    @id(map: "PK_DIARY_ENTRIES") @default(autoincrement())
   purchase_id    BigInt

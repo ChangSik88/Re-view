@@ -85,15 +85,37 @@ def load_dream_nodes() -> tuple[dict[str, dict], dict[tuple[str, str], dict]]:
     return by_name, combos
 
 
-def resolve_case(obj: str | None, act: str | None) -> tuple[dict, bool] | None:
-    """케이스 하나를 노드로 바꾼다. 돌려주는 값은 (노드, 행동에서 나왔는지)이고 목록 밖이면 None이다.
-    조합표, 행동, 대상 순으로 보고, 범용 동사(generic)는 대상이 있으면 대상에 양보한다."""
-    by_name, combos = load_dream_nodes()
+def _split_nodes(obj: str | None, act: str | None) -> tuple[dict | None, dict | None]:
+    """모델이 고른 두 문자열을 (대상 노드, 행동 노드)로 바꾼다."""
+    by_name, _ = load_dream_nodes()
     # 모델이 목록의 "키워드 (별칭)" 줄을 통째로 베끼는 경우가 있어 괄호 앞까지만 본다.
     found = [by_name.get(_normalize_keyword(name.split("(")[0])) for name in (obj, act) if name]
     # 모델이 칸을 바꿔 넣어도 노드의 type으로 다시 나눈다.
     o = next((n for n in found if n and n["type"] == "object"), None)
     a = next((n for n in found if n and n["type"] == "action"), None)
+    return o, a
+
+
+def match_case(obj: str | None, act: str | None) -> tuple[str | None, str | None, dict | None, str]:
+    """resolve_case의 결과를 기록용으로 풀어 (대상 노드 이름, 행동 노드 이름, 고른 노드, 매칭 경로)로 돌려준다.
+    경로는 combo, action, object, tag_fallback이다."""
+    o, a = _split_nodes(obj, act)
+    found = resolve_case(obj, act)
+    node = found[0] if found else None
+    if node is None:
+        path = "tag_fallback"
+    elif o and a and (o["keyword"], a["keyword"]) in load_dream_nodes()[1]:
+        path = "combo"
+    else:
+        path = "action" if node is a else "object"
+    return (o["keyword"] if o else None), (a["keyword"] if a else None), node, path
+
+
+def resolve_case(obj: str | None, act: str | None) -> tuple[dict, bool] | None:
+    """케이스 하나를 노드로 바꾼다. 돌려주는 값은 (노드, 행동에서 나왔는지)이고 목록 밖이면 None이다.
+    조합표, 행동, 대상 순으로 보고, 범용 동사(generic)는 대상이 있으면 대상에 양보한다."""
+    _, combos = load_dream_nodes()
+    o, a = _split_nodes(obj, act)
     if o and a and (o["keyword"], a["keyword"]) in combos:
         return combos[(o["keyword"], a["keyword"])], True
     if a and not (a.get("generic") and o):

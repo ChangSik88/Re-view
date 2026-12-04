@@ -1,4 +1,5 @@
 from app.core.ai.dreamKeywordHarness import (
+    DreamCase,
     extract_tarot_keywords,
     load_dream_tags,
     pick_main_case,
@@ -10,7 +11,8 @@ from app.schemas.tarotSchema import TarotCard, TarotReading
 
 class TarotService:
     # 꿈 문장 하나로 타로 카드 결과를 만든다. 로그인·저장 없이 웹 데모와 토스용 API가 함께 쓴다.
-    async def create_reading(self, dream: str) -> TarotReading:
+    # 두 번째 값은 첫 추출의 장면 전체다. 설명 부족 장면 수집(dreamGapService)이 쓴다.
+    async def create_reading(self, dream: str) -> tuple[TarotReading, list[DreamCase]]:
         extraction = await extract_tarot_keywords(dream)
 
         # 장면마다 노드를 찾고, 대표 카드는 card_rule대로 코드가 고른다.
@@ -48,9 +50,10 @@ class TarotService:
         else:
             card = TarotCard(keyword=elements[0][0], card_title=writing.card_title, image_url=image_url)
 
-        return TarotReading(
+        reading = TarotReading(
             card=card,
             tag=tag["id"],
             summary=tag["definition"],
             details=writing.details[:3],
         )
+        return reading, extraction.cases
