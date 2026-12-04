@@ -5,22 +5,8 @@
 .ad-banner {
   margin: 32px -24px 0;
   min-height: 102px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
   text-align: left; /* .result의 가운데 정렬이 광고 안으로 이어지지 않게 한다 */
-}
-
-/* 무료 소진 안내. 입력칸과 AI 고지 사이. */
-.ad-hint {
-  margin: 10px 0 0;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--point);
-  word-break: keep-all;
-}
-
-/* 좁은 화면에서는 문장 사이에서만 줄이 바뀐다. */
-.ad-hint span {
-  display: inline-block;
 }
 
 #ad-watch:disabled {

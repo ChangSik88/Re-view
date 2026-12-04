@@ -170,6 +170,15 @@ function showInputError(message) {
   errorEl.hidden = false;
 }
 
+function resizeDreamInput() {
+  const el = document.getElementById("dream-input");
+  el.style.height = "auto";
+  const maxH = window.matchMedia("(max-width: 720px)").matches ? 112 : 150;
+  const h = Math.min(el.scrollHeight, maxH);
+  el.style.height = `${h}px`;
+  el.style.overflowY = el.scrollHeight > maxH ? "auto" : "hidden";
+}
+
 // 소진 안내 창(닫기만). visitor는 방문자 하루 한도(백엔드 VISITOR_DAILY_LIMIT), 그 밖(429 global, 503 ai_daily)은 하루 단위 한도다.
 function showExhaustedModal(reason) {
   const message = document.getElementById("exhausted-message");
@@ -278,6 +287,7 @@ function submitDream(event) {
 function retry() {
   backToInput();
   document.getElementById("dream-input").value = "";
+  resizeDreamInput();
   window.scrollTo(0, 0);
 }
 
@@ -299,6 +309,15 @@ async function share() {
   }
 }
 
+const dreamInput = document.getElementById("dream-input");
+dreamInput.addEventListener("input", resizeDreamInput);
+dreamInput.addEventListener("keydown", (event) => {
+  if (window.matchMedia("(pointer: coarse)").matches) return;
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    document.getElementById("interpret-form").requestSubmit();
+  }
+});
 document.getElementById("interpret-form").addEventListener("submit", submitDream);
 document.getElementById("tarot-card").addEventListener("click", showResult);
 document.getElementById("retry-btn").addEventListener("click", retry);
@@ -315,6 +334,7 @@ document.getElementById("error-retry").addEventListener("click", () => {
   const current = document.getElementById("dream-input").value.trim();
   if (current.length >= 1 && current.length <= 500) lastDream = current;
   document.getElementById("dream-input").value = lastDream;
+  resizeDreamInput();
   drawCard(lastDream);
 });
 
