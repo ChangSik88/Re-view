@@ -1,0 +1,29 @@
+/* 미니앱 전용 광고 영역. 색 변수는 home.css의 것을 쓴다. */
+
+/* 결과 화면 맨 아래 배너. .result의 좌우 여백(24px)을 되돌려 화면 너비 100%를 쓴다.
+   SDK 3.0.5 이상은 102px 권장. 심의 표시나 줄바꿈으로 더 커질 수 있어 고정이 아니라 최소 높이로 둔다. */
+.ad-banner {
+  margin: 32px -24px 0;
+  min-height: 102px;
+  text-align: left; /* .result의 가운데 정렬이 광고 안으로 이어지지 않게 한다 */
+}
+
+/* 무료 소진 안내. 입력칸과 AI 고지 사이. */
+.ad-hint {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--point);
+  word-break: keep-all;
+}
+
+/* 좁은 화면에서는 문장 사이에서만 줄이 바뀐다. */
+.ad-hint span {
+  display: inline-block;
+}
+
+#ad-watch:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

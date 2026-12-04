@@ -42,8 +42,12 @@ async def tarot_dream(
     miniapp_user=Depends(get_optional_miniapp_user),
 ):
     visitor_id = _get_visitor_id(request)
+    has_ads_bundle = request.headers.get("x-miniapp-ads") == "1"
     try:
-        reading, cases = await demo_service.tarot(body.dream, visitor_id)
+        # 검증된 미니앱 토큰과 광고 포함 번들 헤더(X-Miniapp-Ads: 1)가 모두 있을 때만 방문자 하루 한도를 건너뛴다.
+        # 광고가 없는 기존 출시 번들(-8)은 이 헤더가 없어 하루 3회 한도를 유지한다.
+        limit_visitor = miniapp_user is None or not has_ads_bundle
+        reading, cases = await demo_service.tarot(body.dream, visitor_id, limit_visitor=limit_visitor)
         # 미니앱 토큰이 있을 때만 도감에 넣는다. 웹 데모는 토큰이 없어 그대로 동작한다.
         if miniapp_user is not None:
             await miniapp_service.record_card(miniapp_user.miniapp_user_id, reading.tag)

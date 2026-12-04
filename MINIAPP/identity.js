@@ -73,6 +73,7 @@ const originalFetch = window.fetch;
 const withToken = async (input, init, token) => {
   const headers = new Headers(init?.headers);
   headers.set("Authorization", `Bearer ${token}`);
+  headers.set("X-Miniapp-Ads", "1");
   return originalFetch(input, { ...init, headers });
 };
 
