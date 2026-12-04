@@ -11,12 +11,10 @@ const LOAD_TIMEOUT_MS = 30000; // Android 5.266.0은 loaded가 유실될 수 있
 const WAIT_READY_MS = 15000; // "광고 보기"를 눌렀을 때 로드가 끝나기를 기다리는 최대 시간
 const COUNT_KEY = "adDreamCount";
 
-const HINT = ["오늘 무료 해몽 2회를 다 썼어요.", "광고를 보면 한 번 더 볼 수 있어요."];
-const HINT_EARLY_CLOSE = ["광고를 끝까지 보면 해몽할 수 있어요."];
-const ASK_TITLE = "광고 보고 한 번 더 해몽할까요?";
-const ASK_MESSAGE = "오늘 무료 해몽 2회를 다 썼어요.\n광고를 끝까지 보면 방금 적은 꿈을 바로 해몽해 드려요.";
+const ASK_TITLE = "광고를 보고 해몽을 이어갈까요?";
+const ASK_MESSAGE = "오늘 무료 해몽 2회를 모두 사용했어요.\n광고를 끝까지 보면 적은 꿈을 바로 풀이해 드려요.";
 const FAIL_TITLE = "광고를 불러오지 못했어요";
-const FAIL_MESSAGE = "잠시 후 다시 시도해 주세요.";
+const FAIL_MESSAGE = "잠시 뒤 다시 시도해 주세요.";
 
 // ── 오늘(KST) 성공한 해몽 수. 서버는 앱 시작 때 남은 횟수를 주지 않으므로 이 기기에 둔다. ──
 function todayKst() {
@@ -91,28 +89,6 @@ function loadReward() {
   return loadDone;
 }
 
-// ── 입력칸 아래 안내 한 줄 ──
-const hint = document.createElement("p");
-hint.className = "ad-hint";
-hint.hidden = true;
-document.querySelector(".ai-notice").before(hint);
-
-function setHint(parts) {
-  hint.replaceChildren(
-    ...parts.map((text) => {
-      const span = document.createElement("span");
-      span.textContent = text;
-      return span;
-    }),
-  );
-  hint.hidden = false;
-}
-
-function updateHint() {
-  if (!credit && reward !== "unsupported" && readCount() >= FREE_PER_DAY) setHint(HINT);
-  else hint.hidden = true;
-}
-
 // ── 확인 창(ask, loading, failed). 모양은 app.js의 소진 창과 같은 클래스를 쓴다. ──
 const ask = document.createElement("div");
 ask.className = "modal";
@@ -124,21 +100,25 @@ ask.innerHTML = `
     <p id="ad-message"></p>
     <div class="modal-actions">
       <button type="button" id="ad-close" class="btn-ghost">닫기</button>
-      <button type="button" id="ad-watch" class="btn-fill">광고 보기</button>
+      <button type="button" id="ad-watch" class="btn-fill">광고 보고 해몽하기</button>
     </div>
   </div>`;
 document.body.append(ask);
+const closeBtn = ask.querySelector("#ad-close");
 const watchBtn = ask.querySelector("#ad-watch");
 let askDream = "";
 let askSeq = 0; // 확인 창을 닫으면 늘린다. 기다리던 중에 닫혔는지 알아보는 번호
+let watching = false;
+let adShowing = false;
 
 function setAsk(mode) {
   const failed = mode === "failed";
   ask.querySelector("#ad-title").textContent = failed ? FAIL_TITLE : ASK_TITLE;
   ask.querySelector("#ad-message").textContent = failed ? FAIL_MESSAGE : ASK_MESSAGE;
+  closeBtn.textContent = failed ? "확인" : "닫기";
   watchBtn.hidden = failed;
   watchBtn.disabled = mode === "loading";
-  watchBtn.textContent = mode === "loading" ? "광고 준비 중..." : "광고 보기";
+  watchBtn.textContent = mode === "loading" ? "광고 준비 중..." : "광고 보고 해몽하기";
 }
 
 function openAsk(dream) {
@@ -150,11 +130,13 @@ function openAsk(dream) {
 function closeAsk() {
   askSeq += 1;
   ask.hidden = true;
+  if (!adShowing) watching = false;
 }
 
 function startReading(dream) {
   lastDream = dream; // app.js 오류 안내 창의 "다시 시도"가 이 값을 쓴다
   document.getElementById("dream-input").value = dream;
+  if (typeof resizeDreamInput === "function") resizeDreamInput();
   drawCard(dream);
 }
 
@@ -169,6 +151,8 @@ function adFailed(dream) {
 }
 
 async function watchAd(dream) {
+  if (watching) return;
+  watching = true;
   const mine = askSeq;
   setAsk("loading");
   if (reward !== "ready") {
@@ -178,41 +162,50 @@ async function watchAd(dream) {
     if (mine !== askSeq) return; // 기다리는 동안 사용자가 닫았다
   }
   if (reward !== "ready") {
+    watching = false;
     adFailed(dream);
     return;
   }
   reward = "used";
-  let earned = false;
+  adShowing = true;
+  const failOnce = () => {
+    if (!adShowing) return;
+    adShowing = false;
+    watching = false;
+    adFailed(dream);
+  };
   try {
     showFullScreenAd({
       options: { adGroupId: REWARD_ID },
       onEvent: (event) => {
         if (event.type === "show") closeAsk();
         if (event.type === "userEarnedReward") {
-          earned = true;
           credit = true;
+          adShowing = false;
+          watching = false;
           closeAsk();
           startReading(dream); // dismissed를 기다리지 않는다(Android 5.255.0은 dismissed가 안 온다)
         }
         if (event.type === "dismissed") {
+          adShowing = false;
+          watching = false;
           closeAsk();
-          if (!earned) setHint(HINT_EARLY_CLOSE);
           loadReward();
         }
-        if (event.type === "failedToShow") adFailed(dream);
+        if (event.type === "failedToShow") failOnce();
       },
       onError: (error) => {
         console.warn("보상형 광고 표시 실패:", error);
-        adFailed(dream);
+        failOnce();
       },
     });
   } catch (error) {
     console.warn("보상형 광고 표시 실패:", error);
-    adFailed(dream);
+    failOnce();
   }
 }
 
-ask.querySelector("#ad-close").addEventListener("click", closeAsk);
+closeBtn.addEventListener("click", closeAsk);
 watchBtn.addEventListener("click", () => watchAd(askDream));
 
 // 제출을 app.js보다 먼저 받는다(document의 캡처 단계). 광고가 필요할 때만 막고 확인 창을 연다.
@@ -237,7 +230,6 @@ document.addEventListener(
 document.addEventListener("reading", () => {
   addCount();
   credit = false;
-  updateHint();
 });
 
 // ── 배너 ──
@@ -266,6 +258,10 @@ async function showBanner() {
   bannerStarted = true;
   // Android 5.266.0: 보상형 로드와 배너가 겹치면 보상형 loaded가 유실된다. 로드가 끝난 뒤 붙인다.
   await loadDone;
+  if (!document.body.classList.contains("stage-done")) {
+    bannerStarted = false;
+    return;
+  }
   try {
     TossAds.attachBanner(BANNER_ID, slot, {
       theme: "light", // 체크리스트: 미니앱은 라이트 모드
@@ -320,5 +316,4 @@ window.addEventListener("pagehide", () => {
 
 // ── 시작 ──
 loadReward();
-updateHint();
 initBanner();
