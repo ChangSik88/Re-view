@@ -233,11 +233,25 @@ document.addEventListener("reading", () => {
 });
 
 // ── 배너 ──
+const dock = document.createElement("div");
+dock.className = "ad-banner";
 const slot = document.createElement("div");
-slot.className = "ad-banner";
-document.querySelector(".result-more").append(slot);
+slot.className = "ad-banner-slot";
+dock.append(slot);
+document.body.append(dock);
+
 let bannerInit = false;
 let bannerStarted = false;
+
+function syncBannerHeight() {
+  const height = dock.hidden ? 0 : Math.ceil(dock.getBoundingClientRect().height);
+  if (height > 0) document.documentElement.style.setProperty("--ad-banner-h", `${height}px`);
+  else document.documentElement.style.removeProperty("--ad-banner-h");
+}
+
+if (typeof ResizeObserver === "function") {
+  new ResizeObserver(syncBannerHeight).observe(dock);
+}
 
 function bannerSupported() {
   try {
@@ -249,7 +263,8 @@ function bannerSupported() {
 
 function hideBanner(why, detail) {
   console.warn(`배너 숨김(${why}):`, detail);
-  slot.hidden = true;
+  dock.hidden = true;
+  syncBannerHeight();
 }
 
 // 결과 화면에 처음 들어갈 때 한 번 붙인다. 이후 갱신은 SDK가 한다.
@@ -268,7 +283,8 @@ async function showBanner() {
       variant: "card",
       callbacks: {
         onAdRendered: () => {
-          slot.hidden = false;
+          dock.hidden = false;
+          syncBannerHeight();
         },
         onNoFill: (payload) => hideBanner("no fill", payload),
         onAdFailedToRender: (payload) => hideBanner("렌더 실패", payload),
@@ -281,7 +297,8 @@ async function showBanner() {
 
 function initBanner() {
   if (!bannerSupported()) {
-    slot.hidden = true;
+    dock.hidden = true;
+    syncBannerHeight();
     return;
   }
   const ready = () => {
@@ -304,7 +321,10 @@ function initBanner() {
   }
 }
 
-new MutationObserver(showBanner).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+new MutationObserver(() => {
+  syncBannerHeight();
+  showBanner();
+}).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 window.addEventListener("pagehide", () => {
   if (!bannerStarted) return;
   try {
