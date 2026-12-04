@@ -157,7 +157,8 @@ class DemoService:
             print(f"데모 타로 해몽 처리 실패: {type(e).__name__}")
             raise DemoUnavailableError(_gemini_quota_reason(e))
 
-        await self._count_tag(reading.tag)
+        if reading.interpretable:
+            await self._count_tag(reading.tag)
         response = DemoTarotResponse(
             **reading.model_dump(),
             remaining=VISITOR_DAILY_LIMIT - new_visitor_count,
