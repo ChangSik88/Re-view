@@ -21,8 +21,11 @@ class DreamCase(BaseModel):
 
 
 class TarotKeywordExtraction(BaseModel):
-    cases: list[DreamCase] = Field(description="꿈 속 장면 1~5개. 꿈에 나온 순서대로")
-    tag: str = Field(description="[해몽 태그] 목록의 태그 이름 중 정확히 하나. 장면이 목록과 하나도 안 맞을 때만 쓴다")
+    cases: list[DreamCase] = Field(description="꿈 속 장면 0~5개. 없으면 빈 목록. 꿈에 나온 순서대로")
+    tag: str | None = Field(
+        default=None,
+        description="[해몽 태그] 목록의 태그 이름 중 정확히 하나. 장면이 목록과 하나도 안 맞을 때만 쓰고, cases가 비었으면 null",
+    )
 
 
 class TarotWriting(BaseModel):
@@ -157,7 +160,9 @@ async def extract_tarot_keywords(dream: str) -> TarotKeywordExtraction:
     """Gemini(온도 0)가 꿈을 장면으로 나누고 장면마다 대상, 행동을 목록에서 고른다. 판단은 코드가 한다."""
     system_prompt = """당신은 꿈 내용을 장면으로 나누는 AI입니다. 판단하지 말고 목록에서 고르기만 하세요.
 
-cases에는 꿈의 중요한 장면을 1~5개, 꿈에 나온 순서대로 넣으세요.
+cases에는 꿈의 중요한 장면을 0~5개, 꿈에 나온 순서대로 넣으세요.
+- 꿈에서 보거나 겪은 일이 서술되지 않은 입력(인사, 한두 글자, 기호, 자기소개, 질문, 일상 이야기, 뜻 없는 글자 나열)이면 cases를 빈 목록 []으로, tag를 null로 두세요.
+- 예: ".", "안녕", "안녕 날 소개하지 내 이름은 김하온 직업은 트래블러"는 모두 cases=[], tag=null입니다.
 - scene: 그 장면을 가리키는 꿈 속 표현을 짧게 쓰세요(예: 이가 부서짐, 호수로 미끄러진 차).
 - object: 장면의 중심 대상을 [대상] 목록에서 정확히 같은 문자열로 하나 고르세요. 괄호 안 별칭도 그대로 쓸 수 있습니다. 없으면 null.
 - action: 장면에서 일어난 일을 [행동] 목록에서 정확히 같은 문자열로 하나 고르세요. 없으면 null.
@@ -167,7 +172,7 @@ cases에는 꿈의 중요한 장면을 1~5개, 꿈에 나온 순서대로 넣으
   예: 동물이 장난으로 손을 깨문 장면은 공격당하다가 아니라 놀다를 고르거나 action을 null로 두세요.
 - 비슷해 보인다는 이유만으로 억지로 고르지 마세요. 목록에 맞는 것이 없으면 null로 두세요.
 
-tag에는 꿈 전체에 가장 잘 맞는 태그를 [해몽 태그]에서 정확히 하나 고르세요. 장면이 목록과 하나도 안 맞을 때만 쓰입니다.
+cases가 1개 이상일 때 tag에는 꿈 전체에 가장 잘 맞는 태그를 [해몽 태그]에서 정확히 하나 고르세요. 장면이 목록과 하나도 안 맞을 때만 쓰입니다. cases가 비었으면 tag는 null로 두세요.
 목록의 각 줄은 "이름: 정의"입니다. tag 값에는 이름만 넣으세요(예: "전환").
 
 [대상]

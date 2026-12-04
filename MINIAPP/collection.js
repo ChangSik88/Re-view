@@ -211,6 +211,7 @@
   document.addEventListener("reading", (e) => {
     if (chip) chip.remove();
     chip = null;
+    if (e.detail.interpretable === false) return;
     const tag = e.detail.tag;
     const isNew = acquired !== null && !acquired.has(tag);
     if (acquired) acquired.add(tag);

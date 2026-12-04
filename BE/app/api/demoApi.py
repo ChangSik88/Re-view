@@ -49,7 +49,7 @@ async def tarot_dream(
         limit_visitor = miniapp_user is None or not has_ads_bundle
         reading, cases = await demo_service.tarot(body.dream, visitor_id, limit_visitor=limit_visitor)
         # 미니앱 토큰이 있을 때만 도감에 넣는다. 웹 데모는 토큰이 없어 그대로 동작한다.
-        if miniapp_user is not None:
+        if miniapp_user is not None and reading.interpretable:
             await miniapp_service.record_card(miniapp_user.miniapp_user_id, reading.tag)
             # 토스 지급 호출은 느릴 수 있어 응답을 보낸 뒤에 한다. grant_for_dream은 실패를 로그만 남긴다.
             background.add_task(reward_service.grant_for_dream, miniapp_user)

@@ -90,6 +90,7 @@ function readReading(data) {
     tag: data.tag,
     summary: data.summary,
     details: data.details,
+    interpretable: data.interpretable !== false,
   };
 }
 
@@ -135,6 +136,7 @@ function renderDetail(detail) {
 }
 
 async function fillReading(reading) {
+  document.getElementById("share-btn").hidden = !reading.interpretable;
   await renderCardArt(reading.imageUrl);
   document.getElementById("result-tag").textContent = reading.tag;
   document.getElementById("result-summary").textContent = reading.summary;
@@ -262,9 +264,10 @@ async function drawCard(dream) {
     submitBtn.disabled = false;
   }
 
+  const interpretable = data.interpretable !== false;
   // "나의 태그" 표시용. 서버는 방문자를 식별하지 않으므로 클라이언트가 세션 동안만 들고 있는다.
-  sessionStorage.setItem("lastDreamTag", data.tag);
-  document.dispatchEvent(new CustomEvent("reading", { detail: { tag: data.tag } })); // 미니앱 도감 칩이 듣는다.
+  if (interpretable) sessionStorage.setItem("lastDreamTag", data.tag);
+  document.dispatchEvent(new CustomEvent("reading", { detail: { tag: data.tag, interpretable } })); // 미니앱 도감 칩과 광고 횟수가 듣는다.
   showRemaining(data.remaining);
   // 사진을 받는 동안은 B2(카드를 고르는 중)에 머문다.
   await fillReading(readReading(data));
