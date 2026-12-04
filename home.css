@@ -105,11 +105,11 @@ body.home.stage-done   { --horizon: 360px; --card-top: 66px;  --card-w: 214px; -
 /* ════════════ B1 입력 ════════════ */
 .hero,
 .dream-form,
-.preview {
+.home-footer {
   transition: opacity 0.3s ease, visibility 0.3s;
 }
 
-body.home:not(.stage-input) :is(.hero, .dream-form, .preview) {
+body.home:not(.stage-input) :is(.hero, .dream-form, .home-footer) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -147,31 +147,38 @@ body.home:not(.stage-input) :is(.hero, .dream-form, .preview) {
   position: absolute;
   top: calc(var(--horizon) - 34px);
   left: 50%;
+  z-index: 1;
   width: min(680px, calc(100% - 48px));
   transform: translateX(-50%);
 }
 
 .dream-pill {
   display: flex;
-  align-items: center;
-  height: 68px;
-  padding: 0 7.5px 0 22.5px;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 68px;
+  padding: 9px 9px 9px 22px;
   background: #fff;
   border: 1.5px solid var(--line);
-  border-radius: 34px;
+  border-radius: 28px;
 }
 
-.dream-pill input {
+.dream-pill textarea {
   flex: 1;
   min-width: 0;
   border: 0;
   outline: none;
   background: transparent;
+  resize: none;
+  overflow-y: hidden;
   font-size: 15px;
+  line-height: 1.45;
+  max-height: 150px;
+  padding: 13px 0;
   color: var(--ink);
 }
 
-.dream-pill input::placeholder {
+.dream-pill textarea::placeholder {
   color: var(--muted);
 }
 
@@ -204,11 +211,19 @@ body.home:not(.stage-input) :is(.hero, .dream-form, .preview) {
   color: #d64545;
 }
 
+.home-footer {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  inset-inline: 0;
+}
+
 .ai-notice {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
+  padding: 0 24px;
   text-align: center;
-  font-size: 12px;
-  color: var(--sub);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
   word-break: keep-all;
 }
 
@@ -218,9 +233,6 @@ body.home:not(.stage-input) :is(.hero, .dream-form, .preview) {
 }
 
 .preview {
-  position: absolute;
-  bottom: 30px;
-  inset-inline: 0;
   padding: 0 46px;
 }
 
@@ -593,6 +605,12 @@ body.home.stage-reveal .result-more {
   gap: 8px;
 }
 
+.modal-actions .btn-ghost,
+.modal-actions .btn-fill {
+  padding: 0 18px;
+  white-space: nowrap;
+}
+
 /* ════════════ 모바일 360 ════════════ */
 @media (max-width: 720px) {
   body.home.stage-input  { --horizon: 459px; }
@@ -653,13 +671,15 @@ body.home.stage-reveal .result-more {
   }
 
   .dream-pill {
-    height: 56px;
-    padding: 0 16.5px 0 14.5px;
+    min-height: 56px;
+    padding: 7px 7px 7px 16px;
     border-radius: 28px;
   }
 
-  .dream-pill input {
-    font-size: 12.5px;
+  .dream-pill textarea {
+    font-size: 13px;
+    max-height: 112px;
+    padding: 11px 0;
   }
 
   #submit-btn {
@@ -678,7 +698,6 @@ body.home.stage-reveal .result-more {
   }
 
   .preview {
-    bottom: 26px;
     padding: 0 24px;
   }
 
