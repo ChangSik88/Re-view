@@ -1,4 +1,4 @@
-# 해몽 설명 부족 장면 보고와 삭제
+# 해몽 전수 익명 수집 보고와 삭제
 
 설계: [2026-12-03-dream-gap-collection-design.md](../50-specs/2026-12-03-dream-gap-collection-design.md)
 
@@ -15,6 +15,12 @@ python BE/scripts/dream_gap_delete.py --approve   # 사용자 승인 후에만. 
 ```
 `--out`의 폴더는 미리 만들고, 저장소 밖에 둔다(저장소가 PUBLIC이다).
 
+## 보고서 항목
+- `reason별 건수`: `dream_gap_reasons` 기준으로 `노드 보완`(`no_match`, `context_mismatch`, `underexplained`, `new_word`)과 `일반 분석`(`ok`) 구분 집계
+- `목록에 없는 단어 (꿈 3건 이상)` 및 `신조어 및 사전 외 단어 (꿈 3건 이상)`
+- `나이트루틴 연결 분포`: 감정, 일상 영역(`life_domain`), 마음 상태(`mind_state`), 인물 유형 집계
+- `함께 나온 장면 묶음 (노드 보완 대상)` 및 `보관 기간`
+
 ## 주 1회 예약 작업 (등록은 사용자 승인 후)
 URL은 사용자 환경변수 `DREAM_GAP_DATABASE_URL`에 둔다. `<repo>`는 이 저장소 경로다.
 
@@ -30,4 +36,4 @@ schtasks /Create /TN "dream-gap-report" /SC WEEKLY /D MON /ST 10:00 /TR "<repo>\
 - 태그 문구는 Gemini 생성 문구를 그대로 넣지 않는다.
 
 ## 알려진 한계
-- 서버 필터(공백 없는 한글 1~8자)는 한글 이름을 완전히 막지 못한다.
+- 서버 필터(공백 없는 한글 1~8자, 신조어 최대 12자)는 한글 이름을 완전히 막지 못한다.

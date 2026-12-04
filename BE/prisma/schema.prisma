@@ -98,25 +98,42 @@ model DemoDreamCount {
   @@map("demo_dream_counts")
 }
 
-// 해몽 설명이 부족했던 장면. 장면 하나가 한 행이다. 원문, 장면 문장, 식별키, 시각은 저장하지 않는다.
+// 해몽 익명 수집 상태 코드 마스터. 노드 보완 대상과 일반 분석 데이터(ok)를 구분한다.
+model DreamGapReason {
+  code              String         @id(map: "PK_DREAM_GAP_REASONS") @db.VarChar(20)
+  label             String         @db.VarChar(30)
+  description       String         @db.VarChar(200)
+  needs_node_update Boolean        @default(false)
+  sort_order        Int            @default(0)
+  DemoDreamGap      DemoDreamGap[]
+
+  @@map("dream_gap_reasons")
+}
+
+// 해몽 장면 익명 수집(정상 매칭 ok 포함). 장면 하나가 한 행이다. 원문, 장면 문장, 고유명사, 식별키, 시각은 저장하지 않는다.
 // 설계: docs/50-specs/2026-12-03-dream-gap-collection-design.md
 model DemoDreamGap {
-  id            String   @id(map: "PK_DEMO_DREAM_GAPS") @default(uuid()) @db.Uuid
-  dream_id      String   @db.Uuid // 같은 꿈의 장면을 묶는 무작위 값
-  week_start    DateTime @db.Date // KST 주 시작일(월요일)
-  source        String   @db.VarChar(10) // web, miniapp
-  reason        String   @db.VarChar(20) // no_match, context_mismatch, underexplained, new_word
-  object_word   String?  @db.VarChar(8)
-  action_word   String?  @db.VarChar(8)
-  context_words String[] @db.VarChar(8)
-  place_word    String?  @db.VarChar(8)
-  person_type   String?  @db.VarChar(20)
-  emotion       String?  @db.VarChar(10)
-  object_node   String?  @db.VarChar(50)
-  action_node   String?  @db.VarChar(50)
-  tag           String   @db.VarChar(20)
-  match_path    String   @db.VarChar(20) // combo, action, object, tag_fallback
+  id             String         @id(map: "PK_DEMO_DREAM_GAPS") @default(uuid()) @db.Uuid
+  dream_id       String         @db.Uuid // 같은 꿈의 장면을 묶는 무작위 값
+  week_start     DateTime       @db.Date // KST 주 시작일(월요일)
+  source         String         @db.VarChar(10) // web, miniapp
+  reason         String         @db.VarChar(20) // dream_gap_reasons.code FK
+  object_words   String[]       @default([]) @db.VarChar(8)
+  action_words   String[]       @default([]) @db.VarChar(8)
+  context_words  String[]       @default([]) @db.VarChar(8)
+  unknown_words  String[]       @default([]) @db.VarChar(12) // 사전 외 신조어, 일반 줄임말(예: 학정, 엠지, MZ)
+  place_word     String?        @db.VarChar(8)
+  person_types   String[]       @default([]) @db.VarChar(20)
+  emotions       String[]       @default([]) @db.VarChar(10)
+  life_domain    String?        @db.VarChar(20) // 나이트루틴 연결: 일상 영역
+  mind_state     String?        @db.VarChar(20) // 나이트루틴 연결: 마음 상태 신호
+  object_node    String?        @db.VarChar(50)
+  action_node    String?        @db.VarChar(50)
+  tag            String         @db.VarChar(20)
+  match_path     String         @db.VarChar(20) // combo, action, object, tag_fallback
+  DreamGapReason DreamGapReason @relation(fields: [reason], references: [code], onDelete: Restrict, onUpdate: Cascade, map: "FK_DEMO_DREAM_GAPS_REASON")
 
+  @@index([reason], map: "IDX_DEMO_DREAM_GAPS_REASON")
   @@map("demo_dream_gaps")
 }
 

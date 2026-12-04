@@ -53,7 +53,7 @@ async def tarot_dream(
             await miniapp_service.record_card(miniapp_user.miniapp_user_id, reading.tag)
             # 토스 지급 호출은 느릴 수 있어 응답을 보낸 뒤에 한다. grant_for_dream은 실패를 로그만 남긴다.
             background.add_task(reward_service.grant_for_dream, miniapp_user)
-        # 설명 부족 장면 수집도 응답 뒤에 한다. 스위치 확인과 실패 처리는 서비스가 한다.
+        # 전수 익명 장면 수집도 응답 뒤에 한다. 스위치 확인과 실패 처리는 서비스가 한다.
         # 미니앱은 토큰 발급에 실패해도 호출 출처(*.tossmini.com)로 구분한다. 출처 값은 저장하지 않는다.
         from_miniapp = miniapp_user is not None or request.headers.get("origin", "").endswith(".tossmini.com")
         background.add_task(

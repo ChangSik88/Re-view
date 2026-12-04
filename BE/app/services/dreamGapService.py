@@ -1,6 +1,6 @@
-"""설명이 부족했던 꿈 장면을 익명 단어로만 남긴다.
+"""모든 해몽 요청의 장면을 익명 단어와 나이트루틴 연결 신호로만 남긴다.
 
-꿈 원문, 장면 문장, 식별키는 저장하지도 로그에 남기지도 않는다.
+꿈 원문, 장면 문장, 고유명사, 식별키, 시각은 저장하지도 로그에 남기지도 않는다.
 설계: docs/50-specs/2026-12-03-dream-gap-collection-design.md
 """
 
@@ -11,7 +11,15 @@ import unicodedata
 import uuid
 from datetime import datetime, time, timedelta, timezone
 
-from app.core.ai.dreamGapJudge import EMOTIONS, PERSON_TYPES, SceneJudgement, judge_dream_gaps
+from app.core.ai.dreamGapJudge import (
+    EMOTIONS,
+    LIFE_DOMAINS,
+    MIND_STATES,
+    PERSON_TYPES,
+    REASONS,
+    SceneJudgement,
+    judge_dream_gaps,
+)
 from app.core.ai.dreamKeywordHarness import DreamCase, load_dream_tags, match_case
 from app.repositories.dreamGapRepository import DreamGapRepository
 
@@ -19,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 KST = timezone(timedelta(hours=9))
 _WORD = re.compile(r"[가-힣]{1,8}")
+_UNKNOWN_WORD = re.compile(r"[가-힣]{1,12}|[가-힣A-Za-z]{2,12}")
 
 
 def _enabled() -> bool:
@@ -28,6 +37,17 @@ def _enabled() -> bool:
 def _clean_word(value: str | None) -> str | None:
     word = unicodedata.normalize("NFC", value or "").strip()
     return word if _WORD.fullmatch(word) else None
+
+
+def _clean_unknown_word(value: str | None) -> str | None:
+    word = unicodedata.normalize("NFC", value or "").strip()
+    if not _UNKNOWN_WORD.fullmatch(word):
+        return None
+    return word.upper() if word.isascii() else word
+
+
+def _clean_words(values: list[str], cleaner, limit: int) -> list[str]:
+    return list(dict.fromkeys(w for w in map(cleaner, values) if w))[:limit]
 
 
 def _week_start_for_db() -> datetime:
@@ -43,26 +63,32 @@ def build_rows(judgements: list[SceneJudgement], matches: list[tuple], tag: str,
     rows: dict[int, dict] = {}
     for item in judgements:
         number = item.scene_number
-        if item.reason == "ok" or not 1 <= number <= len(matches) or number in rows:
+        if item.reason not in REASONS or not 1 <= number <= len(matches) or number in rows:
             continue
-        object_word = _clean_word(item.object_word)
-        action_word = _clean_word(item.action_word)
+        object_words = _clean_words(item.object_words, _clean_word, 3)
+        action_words = _clean_words(item.action_words, _clean_word, 3)
+        context_words = _clean_words(item.context_words, _clean_word, 5)
+        unknown_words = _clean_words(item.unknown_words, _clean_unknown_word, 5)
         place_word = _clean_word(item.place_word)
-        context_words = list(dict.fromkeys(w for w in map(_clean_word, item.context_words) if w))[:3]
-        if not (object_word or action_word or place_word or context_words):
-            continue
         object_node, action_node, node, path = matches[number - 1]
+        if not (object_words or action_words or place_word or context_words or unknown_words or object_node or action_node):
+            continue
+        person_types = list(dict.fromkeys(p for p in item.person_types if p in PERSON_TYPES))[:3]
+        emotions = list(dict.fromkeys(e for e in item.emotions if e in EMOTIONS))[:3]
         rows[number] = {
             "dream_id": dream_id,
             "week_start": week_start,
             "source": source,
             "reason": item.reason,
-            "object_word": object_word,
-            "action_word": action_word,
+            "object_words": object_words,
+            "action_words": action_words,
             "context_words": context_words,
+            "unknown_words": unknown_words,
             "place_word": place_word,
-            "person_type": item.person_type if item.person_type in PERSON_TYPES else None,
-            "emotion": item.emotion if item.emotion in EMOTIONS else None,
+            "person_types": person_types,
+            "emotions": emotions,
+            "life_domain": item.life_domain if item.life_domain in LIFE_DOMAINS else None,
+            "mind_state": item.mind_state if item.mind_state in MIND_STATES else None,
             "object_node": object_node,
             "action_node": action_node,
             "tag": node["tag"] if node else tag,
@@ -91,4 +117,4 @@ class DreamGapService:
                 await self.repo.create_many(rows)
         except Exception as e:
             # 예외 메시지에는 모델 출력(꿈의 단어)이 섞일 수 있어 종류만 남긴다.
-            logger.warning("설명 부족 장면 수집 실패: %s", type(e).__name__)
+            logger.warning("익명 장면 수집 실패: %s", type(e).__name__)
