@@ -11,12 +11,12 @@ from app.schemas.tarotSchema import TarotCard, TarotReading
 
 NONE_READING = TarotReading(
     card=TarotCard(
-        keyword="해석 불가",
+        keyword="빈 카드",
         card_title="해석할 장면이 없어요",
         image_url="/static/tagImages/normal/tag_none.webp",
     ),
-    tag="해석 불가",
-    summary="꿈에서 본 것이나 있었던 일을 적어 주시면 풀이해 드려요.",
+    tag="빈 카드",
+    summary="아직 꿈 장면이 담기지 않았어요. 본 것이나 겪은 일을 적어 주세요.",
     details=[],
     interpretable=False,
 )
