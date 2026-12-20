@@ -22,3 +22,4 @@ class TarotReading(BaseModel):
     tag: str  # dream_tags.json의 태그 이름. 웹 랭킹도 같은 값으로 집계한다.
     summary: str  # 태그의 한 줄 정의
     details: List[TarotKeywordDetail]
+    interpretable: bool = True
