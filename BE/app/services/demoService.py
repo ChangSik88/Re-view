@@ -1,13 +1,15 @@
 import asyncio
 import os
 from datetime import date, datetime, time, timedelta, timezone
+from time import monotonic
 from typing import Dict, Optional, Tuple
 
 from google.genai.errors import ClientError
 
 from app.repositories.demoRepository import DemoRepository
 from app.core.ai.dreamKeywordHarness import DreamCase, load_dream_tags
-from app.services.tarotService import TarotService
+from app.services.aiCallLogService import AiCall, elapsed_ms
+from app.services.tarotService import TagNotListedError, TarotService
 from app.schemas.demoSchema import DemoRankingResponse, DemoRankingItem, DemoTarotResponse
 
 # 한국은 DST가 없어 고정 오프셋으로 충분하다.
@@ -43,6 +45,14 @@ def _gemini_quota_reason(e: Optional[BaseException]) -> Optional[str]:
             return "ai_daily" if "PerDay" in str(e.details) else "ai_minute"
         e = e.__cause__
     return None
+
+
+def _failure_outcome(e: Exception) -> str:
+    if isinstance(e, TimeoutError):
+        return "timeout"
+    if isinstance(e, TagNotListedError):
+        return "tag_invalid"
+    return _gemini_quota_reason(e) or "error"
 
 
 def _today_kst() -> date:
@@ -140,22 +150,34 @@ class DemoService:
             print(f"데모 랭킹 집계 실패: {e}")
 
     # limit_visitor=False는 검증된 미니앱 토큰 요청이다. 방문자 하루 한도를 건너뛰고 전체 한도만 센다.
+    # 결과와 소요 시간은 call에 적고, 저장은 라우터가 응답 뒤에 한다.
     async def tarot(
-        self, dream: str, visitor_id: str, limit_visitor: bool = True
+        self, dream: str, visitor_id: str, call: AiCall, limit_visitor: bool = True
     ) -> Tuple[DemoTarotResponse, list[DreamCase]]:
         dream = self._clean_dream(dream)
-        counted_date, new_visitor_count = self._reserve(visitor_id, limit_visitor)
+        try:
+            counted_date, new_visitor_count = self._reserve(visitor_id, limit_visitor)
+        except DemoRateLimitError as e:
+            call.outcome = f"limit_{e.reason}"
+            raise
+
+        started = monotonic()
 
         try:
             # 시간이 넘으면 진행 중인 Gemini 호출을 취소하고 TimeoutError를 낸다. 아래 except가
             # 다른 실패와 똑같이 횟수를 되돌리고 503으로 바꾼다.
             reading, cases = await asyncio.wait_for(
-                self.tarot_service.create_reading(dream), timeout=TAROT_TIMEOUT_SECONDS
+                self.tarot_service.create_reading(dream, call), timeout=TAROT_TIMEOUT_SECONDS
             )
+            call.outcome = "ok"
         except Exception as e:
+            call.outcome = _failure_outcome(e)
+            call.error_type = type(e).__name__[:100]
             self._release(visitor_id, counted_date, limit_visitor)
             print(f"데모 타로 해몽 처리 실패: {type(e).__name__}")
             raise DemoUnavailableError(_gemini_quota_reason(e))
+        finally:
+            call.total_ms = elapsed_ms(started)
 
         await self._count_tag(reading.tag)
         response = DemoTarotResponse(
