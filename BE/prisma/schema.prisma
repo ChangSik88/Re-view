@@ -9,6 +9,23 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// 해몽(/demo/tarot) 호출 한 번이 한 행이다. 꿈 원문, 태그, IP, 사용자를 구분하는 값은 저장하지 않는다.
+// 집계: BE/scripts/ai_call_report.py
+model AiCallLog {
+  ai_call_log_id BigInt   @id(map: "PK_AI_CALL_LOGS") @default(autoincrement())
+  called_at      DateTime @db.Timestamptz(6)
+  source         String   @db.VarChar(20) // miniapp_token, miniapp_no_token, web
+  outcome        String   @db.VarChar(20) // ok, timeout, ai_minute, ai_daily, tag_invalid, limit_visitor, limit_global, error
+  error_type     String?  @db.VarChar(100) // 실패했을 때의 예외 클래스 이름. 메시지는 꿈 내용이 섞일 수 있어 남기지 않는다
+  total_ms       Int
+  extract_ms     Int? // 키워드 추출. 실패한 단계도 그때까지 걸린 시간이 남고, 시작하지 않은 단계는 null이다
+  write_ms       Int? // 설명 작성
+  uptime_s       Int // 서버 프로세스가 켜진 뒤 지난 초. 작으면 슬립에서 막 깨어난 요청이다
+
+  @@index([called_at], map: "IDX_AI_CALL_LOGS_CALLED_AT")
+  @@map("ai_call_logs")
+}
+
 model AuthToken {
   auth_token_id BigInt      @id(map: "PK_AUTH_TOKENS") @default(autoincrement())
   user_id       BigInt
