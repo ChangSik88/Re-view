@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>운영 관리</title>
+<style>
+:root { --bg:#F8F8FF; --card:#FFF; --line:#E2E0FF; --soft:#F5F3FF; --ink:#1F1B2E; --mute:#6B6B7B; --main:#6E63FF; --main-soft:#C9C4FF;
+  --bad:#D64545; --bad-mid:#F6C9C9; --bad-soft:#FDF0F0; --ok:#7DBE9E; --ok-ink:#2E7D5B; --ok-soft:#EEF7F2; --warn:#F3D08A; --warn-ink:#8A5A00; --warn-soft:#FDF5E3; --lim:#A8A6BC; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 "Noto Sans KR",-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+main { max-width:1280px; margin:0 auto; padding:32px 40px; display:grid; gap:16px; }
+main > *, .card > * { min-width:0; }
+h1 { margin:0; font-size:26px; } h2 { margin:0; font-size:16px; } h3 { margin:0; font-size:13px; color:var(--mute); }
+p { margin:0; } .sub { color:var(--mute); font-size:13px; }
+button, input { font:inherit; color:inherit; }
+button { cursor:pointer; } :focus-visible { outline:2px solid var(--main); outline-offset:2px; }
+header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; }
+.period { display:flex; gap:4px; padding:4px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+.period button { border:0; background:none; border-radius:8px; padding:8px 14px; color:var(--mute); font-weight:500; }
+.period button[aria-pressed=true] { background:var(--main); color:#FFF; font-weight:700; }
+#custom { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; justify-content:flex-end; }
+#custom input { padding:7px 10px; border:1px solid var(--lim); border-radius:8px; background:var(--card); }
+.go { border:0; border-radius:8px; padding:8px 16px; background:var(--main); color:#FFF; font-weight:700; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; display:grid; gap:16px; }
+.status { display:flex; gap:12px; align-items:center; padding:16px 20px; border:1px solid; border-radius:12px; }
+.status b { font-size:16px; } .status .mark { font-size:20px; font-weight:700; }
+.status.ok { background:var(--ok-soft); border-color:var(--ok-ink); } .status.ok .mark { color:var(--ok-ink); }
+.status.bad { background:var(--bad-soft); border-color:var(--bad); } .status.bad .mark { color:var(--bad); }
+.status.unknown { background:var(--warn-soft); border-color:var(--warn); } .status.unknown .mark { color:var(--warn-ink); }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.stats > div { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+.stats strong { display:block; font-size:28px; line-height:1.4; } .stats span { color:var(--mute); font-size:13px; }
+.kv { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin:0; } .kv dt { color:var(--mute); font-size:13px; } .kv dd { margin:0; font-weight:700; font-size:15px; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 16px; color:var(--mute); font-size:12px; }
+.legend i { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; vertical-align:-1px; }
+.block { display:grid; gap:8px; }
+/* 날짜 축을 쓰는 그래프: 칸 수는 --n */
+.axis { display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:var(--g,4px); align-items:end; }
+.axis small { height:18px; font-size:12px; color:var(--mute); white-space:nowrap; justify-self:center; width:0; display:flex; justify-content:center; }
+.axis small:last-child { justify-content:center; }
+.day { height:40px; width:100%; border:0; border-radius:3px; padding:0; font-weight:700; font-size:13px; }
+.s-ok { background:var(--ok); } .s-part { background:var(--bad-mid); } .s-bad { background:var(--bad); color:#FFF; } .s-miss { background:var(--warn); } .s-none { background:var(--soft); box-shadow:inset 0 0 0 1px var(--line); }
+.hours { display:grid; grid-template-columns:52px minmax(0,1fr) 210px; gap:6px 12px; align-items:center; }
+.cells { display:grid; grid-template-columns:repeat(24,minmax(0,1fr)); gap:3px; }
+.cells > * { height:22px; border:0; padding:0; border-radius:2px; font-size:11px; font-weight:700; width:100%; }
+.cells.head > * { height:18px; font-size:12px; font-weight:400; color:var(--mute); white-space:nowrap; width:0; }
+.hours .why { color:var(--bad); font-size:13px; } .link { border:0; background:none; padding:0; font-weight:500; text-align:left; text-decoration:underline; text-underline-offset:3px; }
+.hours.one { grid-template-columns:40px minmax(0,1fr); }
+.tip { min-height:21px; color:var(--ink); font-size:13px; }
+ul { margin:0; padding:0; list-style:none; display:grid; gap:4px; }
+.bar { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:1px; height:170px; }
+.bar i { display:block; width:min(40px,82%); } .bar span { font-size:12px; font-weight:500; }
+.bar .none { height:60px; background:var(--soft); border:1px dashed var(--lim); border-radius:3px; }
+.old { background:repeating-linear-gradient(45deg,var(--main-soft) 0 4px,var(--card) 4px 7px); }
+svg { display:block; width:100%; } svg text { font-size:12px; fill:var(--mute); }
+.stage { display:grid; grid-template-columns:230px 60px minmax(0,1fr); gap:8px 12px; align-items:center; }
+.stage .track { display:flex; gap:2px; } .stage .track span { padding:4px 8px; border-radius:4px; font-size:12px; font-weight:500; white-space:nowrap; min-width:max-content; }
+.todo { background:var(--warn-soft); border-radius:8px; padding:12px 16px; } .todo.none { background:var(--ok-soft); }
+.group { display:flex; flex-wrap:wrap; gap:0 10px; background:var(--soft); border-radius:8px; padding:8px 12px; }
+table { width:100%; border-collapse:collapse; } th { text-align:left; font-size:12px; font-weight:500; color:var(--mute); } th, td { padding:5px 12px; vertical-align:top; }
+.fail { table-layout:fixed; } .fail td { font-size:13px; } .fail td:nth-child(-n+2) { font-size:14px; font-weight:700; }
+.fail .zero { color:var(--mute); font-weight:400 !important; }
+.spark { display:flex; gap:1px; align-items:flex-end; height:24px; } .spark i { flex:1; max-width:7px; background:var(--line); height:2px; } .spark i.on { background:var(--bad); }
+.chip { display:inline-block; border-radius:6px; padding:2px 8px; font-size:12px; font-weight:700; background:var(--soft); color:var(--mute); }
+.chip.none { background:var(--ok-soft); color:var(--ok-ink); } .chip.check { background:var(--warn-soft); color:var(--warn-ink); } .chip.act { background:var(--bad-soft); color:var(--bad); }
+.more { justify-self:start; border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 14px; }
+#app { display:grid; gap:16px; } #app[aria-busy=true] { opacity:.5; }
+@media (max-width:760px) {
+  main { padding:20px 16px; gap:12px; } #app { gap:12px; } h1 { font-size:22px; }
+  .period { width:100%; } .period button { flex:1; padding:8px 2px; } #custom { justify-content:flex-start; }
+  .card { padding:16px; } .stats { grid-template-columns:1fr 1fr; gap:12px; } .stats strong { font-size:24px; }
+  .kv { grid-template-columns:1fr; gap:6px; } .kv div { display:flex; justify-content:space-between; gap:12px; } .kv dd { text-align:right; }
+  .hours { grid-template-columns:42px minmax(0,1fr); gap:4px 6px; } .hours .why { grid-column:2; margin-bottom:6px; } .hours .pad { display:none; }
+  .cells { gap:1px; } .cells > * { font-size:0; } .cells.head > * { font-size:10px; }
+  .axis { --g:2px; } .axis small { font-size:10px; } .bar span { font-size:10px; }
+  .stage { grid-template-columns:1fr auto; } .stage .track { grid-column:1/-1; }
+  .fail thead { display:none; } .fail tr { display:block; padding:8px 0; border-bottom:1px solid var(--line); } .fail td { display:block; padding:1px 0; }
+  .fail td:nth-child(-n+2) { display:inline; margin-right:6px; } .fail td:nth-child(3) { display:none; }
+  .fail td:nth-child(4)::before { content:"어디서: "; } .fail td:nth-child(5)::before { content:"추세: "; } .fail td:nth-child(4), .fail td:nth-child(5) { color:var(--mute); font-size:12px; }
+  .recent thead { display:none; } .recent tr { display:block; padding:6px 0; border-bottom:1px solid var(--line); } .recent td { display:inline; padding:0 8px 0 0; font-size:13px; } .recent td:last-child::before { content:"서버 "; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>운영 관리</h1><p class="sub" id="updated">불러오는 중</p></div>
+    <div class="period" id="period" role="group" aria-label="기간">
+      <button data-days="1">1일</button><button data-days="7">7일</button><button data-days="14">14일</button><button data-days="30">30일</button><button data-days="0">직접 선택</button>
+    </div>
+  </header>
+  <form id="custom" hidden>
+    <input type="date" id="start" aria-label="시작 날짜" required> 부터 <input type="date" id="end" aria-label="끝 날짜" required> 까지
+    <button class="go">보기</button><span class="sub">최대 90일</span>
+  </form>
+  <p id="error" class="status bad" role="alert" hidden></p>
+  <div id="app" aria-live="polite"></div>
+</main>
+<script>
+"use strict";
+// 서버가 준 글자는 항상 textContent로만 넣는다.
+const h = (tag, props = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  el.append(...kids.flat(Infinity).filter((k) => k != null).map((k) => (k instanceof Node ? k : String(k))));
+  return el;
+};
+const $ = (id) => document.getElementById(id);
+const sec = (ms) => (ms == null ? "없음" : (ms / 1000).toFixed(1) + "초");
+const md = (day) => day.slice(5, 10);
+const hm = (iso) => iso.slice(11, 16);
+const num = (n) => n.toLocaleString("ko-KR");
+const pct = (a, b) => (b ? ((a / b) * 100).toFixed(1) + "%" : "없음");
+const kstDay = (offset = 0) => new Date(Date.now() + 9 * 3600e3 + offset * 864e5).toISOString().slice(0, 10);
+const card = (title, sub, ...kids) => h("section", { class: "card" }, h("div", {}, h("h2", {}, title), h("p", { class: "sub" }, sub)), ...kids);
+const kv = (items) => h("dl", { class: "kv" }, items.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))));
+const legend = (items) => h("div", { class: "legend" }, items.map(([name, style]) => h("span", {}, h("i", { style }), name)));
+// 날짜 글자가 겹치지 않게 간격을 두고 적는다.
+const axisLabels = (days) => {
+  const step = Math.ceil(days.length / (innerWidth < 760 ? 7 : 15));
+  return days.map((d, i) => h("small", {}, i % step === 0 ? (days.length > 1 ? md(d) : d) : ""));
+};
+const axis = (days, cells) => h("div", { class: "axis", style: `--n:${days.length};${days.length > 45 ? "--g:1px" : ""}` }, cells, axisLabels(days));
+
+let range = { start: kstDay(-13), end: kstDay() };
+let data = null;
+
+function statusBar(s) {
+  return h("div", { class: "status " + s.level }, h("span", { class: "mark", "aria-hidden": "true" }, s.level === "ok" ? "✓" : "!"),
+    h("div", {}, h("b", {}, s.title), h("p", { class: "sub" }, s.text)));
+}
+
+function stats(d) {
+  const s = d.summary, all = d.latency.all, ai = Object.entries(s.ai_failed);
+  const items = [
+    ["해몽 호출", num(s.calls) + "회", s.rejected ? `우리 쪽에서 거절한 ${num(s.rejected)}회 포함` : "거절한 호출 없음"],
+    ["성공률", pct(s.ok, s.attempts), `거절 제외 ${num(s.attempts)}회 중 ${num(s.ok)}회`],
+    ["응답 시간 중앙값", sec(all && all.p50), p95(all)],
+    ["AI 미응답", ai.reduce((a, [, n]) => a + n, 0) + "회", ai.map(([k, n]) => `${k} ${n}`).join(", ")],
+  ];
+  return h("div", { class: "stats" }, items.map(([a, b, c]) => h("div", {}, h("span", {}, a), h("strong", {}, b), h("span", {}, c))));
+}
+// 20회 미만이면 95퍼센트가 사실상 최댓값이라 적지 않는다.
+const p95 = (r) => (r && r.calls >= 20 ? `95퍼센트는 ${sec(r.p95)} 안에 끝남` : "95퍼센트는 표본 부족");
+
+const CELL = { ok: "모두 성공", part: "일부 실패", bad: "모두 실패", miss: "기록 없음(크론이 끊겼거나 이력을 못 가져옴)", none: "수집 전이거나 아직 안 된 시간" };
+function cellState(slots) {
+  const c = (x) => slots.split(x).length - 1;
+  const failed = c("1"), ok = c("0"), missing = c("2");
+  return { failed, missing, state: failed ? (ok || missing ? "part" : "bad") : missing ? "miss" : ok ? "ok" : "none" };
+}
+function cronCard(d) {
+  const c = d.cron, one = d.days.length === 1, tip = h("p", { class: "tip", "aria-live": "polite" }, "칸을 누르면 자세한 내용이 나옵니다.");
+  const cell = (cls, label, text) => h("button", { type: "button", class: "s-" + cls, title: label, "aria-label": label, onclick: () => (tip.textContent = label) }, text || "");
+  const head = () => h("div", { class: "cells head", "aria-hidden": "true" }, Array.from({ length: 24 }, (_, i) => h("span", {}, i % (innerWidth < 760 ? 6 : 3) ? "" : i + "시")));
+  const bad = c.days.filter((x) => x.failed || x.missing);
+  const seen = c.days.filter((x) => /[012]/.test(x.slots));
+  const kids = [kv([
+    ["마지막 호출", c.last ? `${md(c.last.at)} ${hm(c.last.at)}, ${c.last.result}` : "기록 없음"],
+    ["걸린 시간", c.last ? sec(c.last.ms) : "기록 없음"],
+    ["고른 기간 성공률", c.calls ? `${pct(c.ok, c.calls)} (${num(c.calls)}회 중 ${num(c.ok)}회)` : "기록 없음"],
+    ["실패가 있던 날", seen.length ? `${seen.length}일 중 ${bad.filter((x) => x.failed).length}일` : "기록 없음"],
+  ])];
+  if (c.error) kids.push(h("p", { class: "todo" }, c.error));
+  if (one) {
+    const runs = new Map(c.runs.map((r) => [r.at.slice(11, 15), r]));
+    const names = { 0: ["ok", "성공"], 1: ["bad", "실패"], 2: ["miss", CELL.miss], "-": ["none", CELL.none] };
+    kids.push(h("div", { class: "hours one" }, h("span"), head(), [0, 1, 2, 3, 4, 5].map((m) => [
+      h("span", { class: "sub" }, m + "0분"),
+      h("div", { class: "cells" }, Array.from({ length: 24 }, (_, i) => {
+        const [cls, name] = names[c.days[0].slots[i * 6 + m]], at = String(i).padStart(2, "0") + ":" + m, r = runs.get(at);
+        return cell(cls, `${at}0 ${r ? `${r.ok ? "성공" : "실패, " + r.result}, ${sec(r.ms)}` : name}`);
+      })),
+    ])), tip);
+  } else {
+    kids.push(h("div", { class: "block" }, h("h3", {}, "하루에 막대 하나. 숫자는 그날 실패한 횟수입니다. 누르면 그날만 봅니다"),
+      axis(d.days, c.days.map((x) => {
+        const s = cellState(x.slots), cls = s.failed ? (s.failed >= 6 ? "bad" : "part") : s.state;
+        const label = `${x.day} ${s.state === "none" ? CELL.none : `실패 ${x.failed}회, 기록 없음 ${x.missing}회`}`;
+        return h("button", { type: "button", class: "day s-" + cls, title: label, "aria-label": label, onclick: () => pick(x.day, x.day) }, s.failed && d.days.length <= 31 ? s.failed : "");
+      }))));
+    if (bad.length) {
+      const rows = bad.slice().reverse(), grid = h("div", { class: "hours" });
+      const draw = (n) => grid.replaceChildren(h("span"), head(), h("span", { class: "pad" }), ...rows.slice(0, n).flatMap((x) => [
+        h("button", { type: "button", class: "link", onclick: () => pick(x.day, x.day) }, md(x.day)),
+        h("div", { class: "cells" }, Array.from({ length: 24 }, (_, i) => {
+          const s = cellState(x.slots.slice(i * 6, i * 6 + 6));
+          return cell(s.state, `${md(x.day)} ${i}시 ${s.failed ? `실패 ${s.failed}회` : CELL[s.state]}`, s.failed);
+        })),
+        h("span", { class: "why" }, [x.failed && `실패 ${x.failed}회 (${x.reasons.join(", ")})`, x.missing && `기록 없음 ${x.missing}회`].filter(Boolean).join(", ")),
+      ]));
+      draw(5);
+      kids.push(h("div", { class: "block" }, h("h3", {}, `실패했거나 기록이 빈 날만 시간대별로 (${rows.length}일)`), grid,
+        rows.length > 5 ? h("button", { type: "button", class: "more", onclick: (e) => { draw(rows.length); e.target.remove(); } }, "더 보기") : null, tip));
+    }
+  }
+  kids.push(legend(one ? [["성공", "background:var(--ok)"], ["실패", "background:var(--bad)"], [CELL.miss, "background:var(--warn)"], [CELL.none, "background:var(--soft);box-shadow:inset 0 0 0 1px var(--lim)"]]
+    : [[CELL.ok, "background:var(--ok)"], ["일부 실패(숫자는 실패 횟수)", "background:var(--bad-mid)"], ["모두 실패 또는 하루 6회 이상", "background:var(--bad)"], [CELL.miss, "background:var(--warn)"], [CELL.none, "background:var(--soft);box-shadow:inset 0 0 0 1px var(--lim)"]]));
+  if (c.gaps.length) kids.push(h("div", { class: "block" }, h("h3", {}, "실패했거나 기록이 빈 구간" + (c.gap_count > c.gaps.length ? ` (${c.gap_count}건 중 최근 ${c.gaps.length}건)` : "")),
+    h("ul", {}, c.gaps.map((g) => h("li", {}, `${md(g.start)} ${hm(g.start)}` + (g.count > 1 ? `부터 ${md(g.end)} ${hm(g.end)}까지` : "") + ": " +
+      (g.code === "1" ? `${g.count}회 ${g.count > 1 ? "연속 " : ""}실패 (${g.reasons.join(", ")})` : `기록 없음 ${g.count}회 (크론이 끊겼거나 이력을 못 가져옴)`))))));
+  return card("서버 깨우기 크론", "10분마다 서버를 불러 잠들지 않게 합니다.", ...kids);
+}
+
+function dailyCard(d) {
+  const top = Math.max(1, ...d.daily.map((x) => (x.ok == null ? x.old_ok || 0 : x.ok + x.failed + x.rejected)));
+  const px = (n) => (n ? Math.max(2, (n / top) * 145) : 0), dense = d.days.length > 31, hasOld = d.daily.some((x) => x.old_ok);
+  const part = (n, style, cls) => (n ? h("i", { class: cls, style: `height:${px(n)}px;${style}` }) : null);
+  const bars = d.daily.map((x) => {
+    if (x.ok == null) return x.old_ok
+      ? h("div", { class: "bar", title: `${x.day} 성공 ${x.old_ok}회 (실패는 기록 전)` }, dense ? null : h("span", {}, x.old_ok), part(x.old_ok, "", "old"))
+      : h("div", { class: "bar", title: x.day + " 기록 없음" }, h("i", { class: "none" }));
+    const total = x.ok + x.failed + x.rejected;
+    return h("div", { class: "bar", title: `${x.day} 성공 ${x.ok}, 실패 ${x.failed}, 거절 ${x.rejected}` }, dense ? null : h("span", {}, total),
+      part(x.rejected, "background:var(--lim)"), part(x.failed, "background:var(--bad)"), part(x.ok, "background:var(--main)"));
+  });
+  return card("일별 해몽 호출", d.first_day ? `${d.first_day}부터 실패까지 기록합니다.` : "아직 기록이 없습니다.", legend([
+    ["성공", "background:var(--main)"], ["실패", "background:var(--bad)"], ["우리 쪽에서 거절", "background:var(--lim)"],
+    ...(hasOld ? [["기록 시작 전의 성공(랭킹 집계 기준, 실패는 알 수 없음)", "background:var(--main-soft)"]] : []),
+    ["기록 없음", "background:var(--soft);outline:1px dashed var(--lim)"]]), axis(d.days, bars));
+}
+
+const NS = "http://www.w3.org/2000/svg";
+const s = (tag, attrs, text) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (text != null) el.textContent = text; return el; };
+function scatter(d, W) {
+  const L = 36, H = 240, one = d.days.length === 1, T = d.timeout_s, w = W - L, colW = w / d.days.length;
+  const y = (ms) => H - (Math.min(ms / 1000, T) / (T + 1)) * H;
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H + 24}`, height: H + 24, role: "img", "aria-label": "해몽 응답 시간 점 그래프" });
+  for (const v of [0, T / 3, (T * 2) / 3, T]) {
+    svg.append(s("line", { x1: L, x2: W, y1: y(v * 1000), y2: y(v * 1000), stroke: v === T ? "var(--bad)" : "var(--line)" }), s("text", { x: 0, y: y(v * 1000) + 4 }, +v.toFixed(1) + "초"));
+  }
+  svg.append(s("text", { x: W, y: y(T * 1000) - 5, "text-anchor": "end", style: "fill:var(--bad)" }, `${T}초가 넘으면 중단`));
+  const step = Math.ceil(d.days.length / (W / 56));
+  if (one) for (let i = 0; i < 24; i += 3) svg.append(s("text", { x: L + (i / 24) * w, y: H + 18 }, i + "시"));
+  else d.days.forEach((day, i) => {
+    if (i % step === 0) svg.append(s("text", { x: L + (i + 0.5) * colW, y: H + 18, "text-anchor": "middle" }, md(day)));
+    if (d.daily[i].ok == null) svg.append(s("rect", { x: L + i * colW + 1, y: 0, width: Math.max(1, colW - 2), height: H, fill: "var(--soft)" }));
+  });
+  const index = new Map(d.days.map((day, i) => [day, i]));
+  for (const p of d.latency.points) {
+    const frac = (+p.at.slice(11, 13) * 60 + +p.at.slice(14, 16)) / 1440, x = L + (index.get(p.at.slice(0, 10)) + (one ? frac : 0.1 + frac * 0.8)) * colW;
+    const bad = p.kind === "timeout";
+    const c = s("circle", { cx: x, cy: y(p.ms), r: p.fresh || bad ? 4 : 3, fill: bad ? "var(--bad)" : p.fresh ? "var(--card)" : "var(--main)", "fill-opacity": bad || p.fresh ? 1 : 0.45,
+      ...(p.fresh ? { stroke: "var(--ink)", "stroke-width": 2 } : {}) });
+    c.append(s("title", {}, `${md(p.at)} ${hm(p.at)} ${p.source} ${p.name || "성공"} ${sec(p.ms)}${p.fresh ? ", 서버가 막 켜짐" : ""}`));
+    svg.append(c);
+  }
+  for (const m of d.latency.daily) {
+    const i = index.get(m.day), pad = one ? 0 : colW * 0.1;
+    svg.append(s("line", { x1: L + i * colW + pad, x2: L + (i + 1) * colW - pad, y1: y(m.p50), y2: y(m.p50), stroke: "var(--ink)", "stroke-width": 3 }));
+  }
+  return svg;
+}
+function latencyCard(d) {
+  const { all, warm, fresh, daily, points } = d.latency, plot = h("div"), slow = daily.slice().sort((a, b) => b.p50 - a.p50)[0];
+  const timeouts = d.summary.ai_failed["시간 초과"], okShown = points.filter((p) => p.kind === "ok").length;
+  const top = Math.max(1, ...[warm, fresh].filter(Boolean).map((r) => r.extract_p50 + r.write_p50));
+  const stage = (name, r) => [h("b", {}, name), h("span", { class: "sub" }, (r ? num(r.calls) : 0) + "회"),
+    r ? h("div", { class: "track" }, h("span", { style: `background:var(--main);color:#FFF;width:${(r.extract_p50 / top) * 100}%` }, "추출 " + sec(r.extract_p50)), h("span", { style: `background:var(--main-soft);width:${(r.write_p50 / top) * 100}%` }, "작성 " + sec(r.write_p50)))
+      : h("span", { class: "sub" }, "기록 없음")];
+  const kids = points.length ? [
+    kv([["중앙값", sec(all && all.p50)], ["대부분의 해몽", p95(all)], ["가장 느린 날", slow ? `${md(slow.day)}, 중앙값 ${sec(slow.p50)}` : "없음"], ["시간 초과", timeouts + "회"]]),
+    legend([["성공한 해몽 1회", "background:var(--main);border-radius:50%"], ["중앙값(절반은 이보다 빠름)", "background:var(--ink);height:3px;vertical-align:3px"], ["시간 초과", "background:var(--bad);border-radius:50%"], ["서버가 켜진 지 1분 안", "border:2px solid var(--ink);border-radius:50%"]]),
+    plot,
+    all && okShown < all.calls ? h("p", { class: "sub" }, `점이 너무 많아 ${num(all.calls)}회 중 ${num(okShown)}회만 무작위로 골라 찍었습니다. 숫자는 전체로 계산했습니다.`) : null,
+    h("div", { class: "block" }, h("div", {}, h("b", {}, "해몽 한 번에 어디서 시간이 걸리나"), h("p", { class: "sub" }, "해몽은 꿈에서 키워드를 추출한 뒤 설명을 작성합니다. 서버가 잠들었거나 새로 배포된 직후에는 준비가 덜 되어 더 느릴 수 있어 따로 셉니다. 단계별 중앙값입니다.")),
+      h("div", { class: "stage" }, stage("서버가 계속 켜져 있을 때", warm), stage("서버가 막 켜졌을 때 (1분 안)", fresh))),
+  ] : [h("p", {}, "이 기간에는 응답 시간 기록이 없습니다.")];
+  const el = card("해몽 응답 시간", "점 하나가 해몽 한 번입니다. 위로 갈수록 느립니다.", ...kids);
+  el.draw = () => points.length && plot.replaceChildren(scatter(d, Math.max(280, plot.clientWidth)));
+  return el;
+}
+
+const LEVEL = { "조치 필요 없음": "none", "확인 필요": "check", "바로 조치": "act" };
+function failureCard(d) {
+  const todo = d.failures.flatMap((g) => g.items).filter((i) => ["check", "act"].includes(LEVEL[i.level]));
+  const chip = (l) => h("span", { class: "chip " + (LEVEL[l] || "") }, l);
+  return card("실패와 한도 진단", "실패마다 뜻과 지금 할 일을 보여 줍니다. 추세는 최근 3일을 그 앞 기간의 하루 평균과 비교합니다.",
+    h("div", { class: "todo" + (todo.length ? "" : " none") }, h("b", {}, todo.length ? `지금 할 일 ${todo.length}건` : "지금 할 일 없음"), todo.map((i) => h("p", {}, `${i.name}: ${i.todo}`))),
+    d.failures.map((g) => h("div", { class: "block" }, h("div", { class: "group" }, h("b", {}, `${g.title} ${num(g.total)}회`), h("span", { class: "sub" }, g.desc)),
+      h("table", { class: "fail" }, h("thead", {}, h("tr", {}, [["종류", 13], ["횟수", 7], ["일별", 10], ["어디서", 12], ["추세", 9], ["무슨 뜻인가", 23], ["지금 할 일", 26]].map(([t, w]) => h("th", { scope: "col", style: `width:${w}%` }, t)))),
+        h("tbody", {}, g.items.map((i) => {
+          const max = Math.max(1, ...i.daily), src = Object.entries(i.sources).map(([k, v]) => `${k} ${v}`).join(", ");
+          return h("tr", {}, h("td", {}, i.name), h("td", { class: i.total ? "" : "zero" }, num(i.total) + "회"),
+            h("td", {}, h("div", { class: "spark", "aria-hidden": "true" }, i.daily.map((v) => h("i", { class: v ? "on" : "", style: v ? `height:${Math.max(4, (v / max) * 24)}px` : null })))),
+            h("td", {}, src || "없음"), h("td", {}, i.trend), h("td", {}, i.meaning), h("td", {}, chip(i.level), h("div", {}, i.todo)));
+        }))))));
+}
+
+function recentCard(d) {
+  const rows = d.recent_failures;
+  return card("최근 실패", "최근 20건까지 보여 줍니다. 꿈 내용과 방문자 정보는 기록하지 않습니다.", rows.length
+    ? h("table", { class: "recent" }, h("thead", {}, h("tr", {}, ["시각", "출처", "종류", "멈춘 단계", "걸린 시간", "서버 상태"].map((t) => h("th", { scope: "col" }, t)))),
+      h("tbody", {}, rows.map((r) => h("tr", {}, h("td", {}, `${md(r.at)} ${hm(r.at)}`), h("td", {}, r.source), h("td", {}, h("b", {}, r.name), r.kind === "error" ? ` (${r.error_type})` : ""), h("td", {}, r.stage), h("td", {}, sec(r.ms)), h("td", {}, r.fresh ? "막 켜짐" : "켜져 있음")))))
+    : h("p", {}, "이 기간에는 실패가 없습니다."));
+}
+
+function render() {
+  const d = data, latency = latencyCard(d);
+  $("updated").textContent = `마지막 갱신 ${md(d.generated_at)} ${hm(d.generated_at)} (한국 시간), 서버가 켜진 시각 ${md(d.server_started)} ${hm(d.server_started)}, 기간 ${range.start === range.end ? range.start : `${range.start}부터 ${range.end}까지`}`;
+  $("app").replaceChildren(statusBar(d.status), stats(d), cronCard(d), dailyCard(d), latency, failureCard(d), recentCard(d),
+    h("p", { class: "sub" }, "날짜는 한국 시간 기준입니다. 2026-12-23에 배포를 확인하느라 부른 호출 2회가 포함됩니다."));
+  latency.draw();
+}
+
+let seq = 0;
+async function load() {
+  const mine = ++seq, days = (Date.parse(range.end) - Date.parse(range.start)) / 864e5 + 1, preset = range.end === kstDay() ? days : 0;
+  const custom = !$("custom").hidden;
+  for (const b of $("period").children) b.setAttribute("aria-pressed", custom ? b.dataset.days === "0" : +b.dataset.days === preset && preset > 0);
+  $("start").value = range.start; $("end").value = range.end;
+  $("app").setAttribute("aria-busy", "true"); $("error").hidden = true;
+  try {
+    const res = await fetch(`/ops/data?start=${range.start}&end=${range.end}`);
+    const body = await res.json();
+    if (mine !== seq) return;
+    if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : "날짜를 확인해 주세요.");
+    data = body;
+    render();
+  } catch (e) {
+    if (mine !== seq) return;
+    $("error").textContent = "불러오지 못했습니다. " + e.message;
+    $("error").hidden = false;
+  } finally {
+    if (mine === seq) $("app").removeAttribute("aria-busy");
+  }
+}
+function pick(start, end) { range = { start, end }; $("custom").hidden = true; load(); scrollTo(0, 0); }
+$("period").addEventListener("click", (e) => {
+  const days = e.target.dataset.days;
+  if (days === undefined) return;
+  if (days !== "0") return pick(kstDay(1 - days), kstDay());
+  $("custom").hidden = false;
+  for (const b of $("period").children) b.setAttribute("aria-pressed", b === e.target);
+  $("start").focus();
+});
+$("custom").addEventListener("submit", (e) => { e.preventDefault(); range = { start: $("start").value, end: $("end").value }; load(); });
+let timer;
+addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => data && render(), 200); });
+load();
+</script>
+</body>
+</html>

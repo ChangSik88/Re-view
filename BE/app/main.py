@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 # DEMO_DAILY_GLOBAL_LIMIT을 읽는 것이 그 예다). 그래서 임포트보다 먼저 불러야 한다.
 load_dotenv()
 
+import asyncio
 import os
 import logging
 from fastapi import FastAPI
@@ -11,7 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.db import db
 from app.repositories.userRepositories import UserRepository
 from fastapi.staticfiles import StaticFiles
-from app.api import userApi, chatApi, chatSessionApi, storeApi, reportApi, demoApi, miniappApi
+from app.api import userApi, chatApi, chatSessionApi, storeApi, reportApi, demoApi, miniappApi, opsApi
+from app.services.cronHistoryService import cron_history_service
 from contextlib import asynccontextmanager
 
 @asynccontextmanager
@@ -32,9 +34,12 @@ async def lifespan(app: FastAPI):
         except Exception:
             logging.getLogger(__name__).exception("탈퇴 계정 삭제 실패. 다음 서버 시작 시 재시도합니다.")
 
+    cron_task = asyncio.create_task(cron_history_service.run_forever())
+
     yield # 여기서 서버가 돌아가며 요청을 처리함
 
     # 서버가 꺼질 때 실행
+    cron_task.cancel()
     if db.is_connected():
         await db.disconnect()
         print("DB 연결 종료")
@@ -63,3 +68,4 @@ app.include_router(reportApi.router,prefix="/report",tags=["Chat"])
 app.include_router(storeApi.router,prefix="/item",tags=["Store"])
 app.include_router(demoApi.router, prefix="/demo", tags=["Demo"])
 app.include_router(miniappApi.router, prefix="/miniapp", tags=["Miniapp"])
+app.include_router(opsApi.router, prefix="/ops")
