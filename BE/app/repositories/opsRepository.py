@@ -59,7 +59,7 @@ class OpsRepository:
     async def recent_failures(self, start: str, end: str, limit: int) -> list[dict]:
         return await db.query_raw(
             f"""SELECT {_POINT} FROM ai_call_logs
-                WHERE outcome <> 'ok' AND outcome NOT LIKE 'limit%' AND error_type IS NOT NULL AND {_CALLED}
+                WHERE outcome <> 'ok' AND outcome NOT LIKE 'limit%' AND {_CALLED}
                 ORDER BY called_at DESC LIMIT $3::int""",
             start, end, limit,
         )
@@ -70,7 +70,7 @@ class OpsRepository:
                       (count(*) FILTER (WHERE outcome <> 'ok'))::int AS failed
                FROM ai_call_logs
                WHERE called_at >= now() - interval '24 hours'
-                 AND outcome NOT LIKE 'limit%' AND (outcome = 'ok' OR error_type IS NOT NULL)"""
+                 AND outcome NOT LIKE 'limit%'"""
         )
         return rows[0]
 

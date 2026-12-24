@@ -151,7 +151,7 @@ function stats(d) {
 // 20회 미만이면 95퍼센트가 사실상 최댓값이라 적지 않는다.
 const p95 = (r) => (r && r.calls >= 20 ? `95퍼센트는 ${sec(r.p95)} 안에 끝남` : "95퍼센트는 표본 부족");
 
-const CELL = { ok: "모두 성공", part: "일부 실패", bad: "모두 실패", miss: "호출 기록 없음", none: "수집 전이거나 아직 안 된 시간" };
+const CELL = { ok: "모두 성공", part: "일부 실패", bad: "모두 실패", miss: "기록 없음(크론이 끊겼거나 이력을 못 가져옴)", none: "수집 전이거나 아직 안 된 시간" };
 function cellState(slots) {
   const c = (x) => slots.split(x).length - 1;
   const failed = c("1"), ok = c("0"), missing = c("2");
@@ -167,7 +167,7 @@ function cronCard(d) {
     ["마지막 호출", c.last ? `${md(c.last.at)} ${hm(c.last.at)}, ${c.last.result}` : "기록 없음"],
     ["걸린 시간", c.last ? sec(c.last.ms) : "기록 없음"],
     ["고른 기간 성공률", c.calls ? `${pct(c.ok, c.calls)} (${num(c.calls)}회 중 ${num(c.ok)}회)` : "기록 없음"],
-    ["문제가 있던 날", seen.length ? `${seen.length}일 중 ${bad.length}일` : "기록 없음"],
+    ["실패가 있던 날", seen.length ? `${seen.length}일 중 ${bad.filter((x) => x.failed).length}일` : "기록 없음"],
   ])];
   if (c.error) kids.push(h("p", { class: "todo" }, c.error));
   if (one) {
@@ -184,7 +184,7 @@ function cronCard(d) {
     kids.push(h("div", { class: "block" }, h("h3", {}, "하루에 막대 하나. 숫자는 그날 실패한 횟수입니다. 누르면 그날만 봅니다"),
       axis(d.days, c.days.map((x) => {
         const s = cellState(x.slots), cls = s.failed ? (s.failed >= 6 ? "bad" : "part") : s.state;
-        const label = `${x.day} ${s.state === "none" ? CELL.none : `실패 ${x.failed}회, 호출 기록 없음 ${x.missing}회`}`;
+        const label = `${x.day} ${s.state === "none" ? CELL.none : `실패 ${x.failed}회, 기록 없음 ${x.missing}회`}`;
         return h("button", { type: "button", class: "day s-" + cls, title: label, "aria-label": label, onclick: () => pick(x.day, x.day) }, s.failed && d.days.length <= 31 ? s.failed : "");
       }))));
     if (bad.length) {
@@ -195,18 +195,18 @@ function cronCard(d) {
           const s = cellState(x.slots.slice(i * 6, i * 6 + 6));
           return cell(s.state, `${md(x.day)} ${i}시 ${s.failed ? `실패 ${s.failed}회` : CELL[s.state]}`, s.failed);
         })),
-        h("span", { class: "why" }, [x.failed && `실패 ${x.failed}회 (${x.reasons.join(", ")})`, x.missing && `호출 기록 없음 ${x.missing}회`].filter(Boolean).join(", ")),
+        h("span", { class: "why" }, [x.failed && `실패 ${x.failed}회 (${x.reasons.join(", ")})`, x.missing && `기록 없음 ${x.missing}회`].filter(Boolean).join(", ")),
       ]));
       draw(5);
-      kids.push(h("div", { class: "block" }, h("h3", {}, `문제가 있던 날만 시간대별로 (${rows.length}일)`), grid,
+      kids.push(h("div", { class: "block" }, h("h3", {}, `실패했거나 기록이 빈 날만 시간대별로 (${rows.length}일)`), grid,
         rows.length > 5 ? h("button", { type: "button", class: "more", onclick: (e) => { draw(rows.length); e.target.remove(); } }, "더 보기") : null, tip));
     }
   }
   kids.push(legend(one ? [["성공", "background:var(--ok)"], ["실패", "background:var(--bad)"], [CELL.miss, "background:var(--warn)"], [CELL.none, "background:var(--soft);box-shadow:inset 0 0 0 1px var(--lim)"]]
     : [[CELL.ok, "background:var(--ok)"], ["일부 실패(숫자는 실패 횟수)", "background:var(--bad-mid)"], ["모두 실패 또는 하루 6회 이상", "background:var(--bad)"], [CELL.miss, "background:var(--warn)"], [CELL.none, "background:var(--soft);box-shadow:inset 0 0 0 1px var(--lim)"]]));
-  if (c.gaps.length) kids.push(h("div", { class: "block" }, h("h3", {}, "실패와 끊긴 구간" + (c.gap_count > c.gaps.length ? ` (${c.gap_count}건 중 최근 ${c.gaps.length}건)` : "")),
+  if (c.gaps.length) kids.push(h("div", { class: "block" }, h("h3", {}, "실패했거나 기록이 빈 구간" + (c.gap_count > c.gaps.length ? ` (${c.gap_count}건 중 최근 ${c.gaps.length}건)` : "")),
     h("ul", {}, c.gaps.map((g) => h("li", {}, `${md(g.start)} ${hm(g.start)}` + (g.count > 1 ? `부터 ${md(g.end)} ${hm(g.end)}까지` : "") + ": " +
-      (g.code === "1" ? `${g.count}회 ${g.count > 1 ? "연속 " : ""}실패 (${g.reasons.join(", ")})` : `호출 기록 없음 ${g.count}회`))))));
+      (g.code === "1" ? `${g.count}회 ${g.count > 1 ? "연속 " : ""}실패 (${g.reasons.join(", ")})` : `기록 없음 ${g.count}회 (크론이 끊겼거나 이력을 못 가져옴)`))))));
   return card("서버 깨우기 크론", "10분마다 서버를 불러 잠들지 않게 합니다.", ...kids);
 }
 

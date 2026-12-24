@@ -28,6 +28,7 @@ GROUPS = [
         ("timeout", "시간 초과", f"{TAROT_TIMEOUT_SECONDS}초 안에 해몽이 끝나지 않아 중단했습니다."),
         ("ai_minute", "분당 한도", "1분 동안 부를 수 있는 AI 횟수를 넘었습니다."),
         ("ai_daily", "일일 한도", "하루 AI 한도를 다 써서 초기화될 때까지 모두 실패합니다."),
+        ("ai_server", "AI 서버 오류", "Gemini 서버가 과부하(503) 같은 오류로 답했습니다."),
     ]),
     ("그 밖의 실패", "AI는 답했지만 결과를 쓸 수 없거나 오류가 난 경우", [
         ("tag_invalid", "태그 오류", "AI가 목록에 없는 꿈 태그를 골랐습니다."),
@@ -36,17 +37,16 @@ GROUPS = [
     ("우리 쪽에서 거절", "고장이 아니라 우리가 정한 제한이 작동한 경우", [
         ("limit_visitor", "방문자 하루 한도", f"한 사람이 하루 {VISITOR_DAILY_LIMIT}회를 다 썼습니다. 정상 동작입니다."),
         ("limit_global", "전체 하루 한도", "서비스 전체의 하루 해몽 횟수 제한에 걸렸습니다."),
-        ("input", "잘못된 입력", "꿈 내용이 비었거나 500자를 넘었습니다."),
     ]),
 ]
-REJECTED = {"limit_visitor", "limit_global", "input"}
+REJECTED = {"limit_visitor", "limit_global"}
 KIND_NAME = {code: name for _, _, items in GROUPS for code, name, _ in items}
 SOURCE_NAME = {"miniapp_token": "미니앱", "miniapp_no_token": "미니앱", "web": "웹"}
 
 
-# 입력 검사에서 걸린 요청은 error로 기록되지만 예외 이름이 없다.
+# Gemini 5xx는 error로 기록되고, google.genai의 예외 이름(ServerError)으로만 구분된다.
 def _kind(row: dict) -> str:
-    return "input" if row["outcome"] == "error" and not row["error_type"] else row["outcome"]
+    return "ai_server" if row["outcome"] == "error" and row["error_type"] == "ServerError" else row["outcome"]
 
 
 def _kst(value: str) -> datetime:
@@ -89,6 +89,10 @@ def advice(kind: str, daily: list[int], attempts: int, fresh: int, errors: Count
         if recent:
             return act, "AI 한도와 결제 상태를 확인하세요."
         return (watch if total else none), "1회라도 생기면 바로 AI 한도와 결제 상태를 확인하세요."
+    if kind == "ai_server":
+        if recent >= 3:
+            return check, "최근 3일에 3회 이상입니다. Gemini 장애 여부를 확인하세요."
+        return (watch if total else none), "3일에 3회 이상이면 Gemini 장애 여부를 확인하세요."
     if kind == "tag_invalid":
         if week >= 5:
             return check, "최근 7일에 5회를 넘었습니다. 태그 고르는 지시문을 손보세요."
@@ -101,11 +105,9 @@ def advice(kind: str, daily: list[int], attempts: int, fresh: int, errors: Count
         if recent:
             return check, "비정상 호출인지 먼저 확인하고, 아니면 하루 한도를 올리세요."
         return none, "1회라도 생기면 비정상 호출인지 먼저 확인하세요."
-    if kind == "limit_visitor" and trend_text == "늘어남":
+    if trend_text == "늘어남":
         return watch, "더 쓰고 싶은 사람이 늘고 있습니다."
-    if kind == "limit_visitor":
-        return none, "계속 늘면 더 쓰고 싶은 사람이 많다는 신호입니다."
-    return none, "화면에서 막는 입력이라 많아지면 직접 호출을 의심하세요."
+    return none, "계속 늘면 더 쓰고 싶은 사람이 많다는 신호입니다."
 
 
 class OpsService:
@@ -147,8 +149,8 @@ class OpsService:
         return {
             "at": _kst(r["called_at"]).isoformat(),
             "source": SOURCE_NAME.get(r["source"], r["source"]),
-            "kind": r["outcome"],
-            "name": KIND_NAME.get(r["outcome"], r["outcome"]),
+            "kind": _kind(r),
+            "name": KIND_NAME.get(_kind(r), r["outcome"]),
             "error_type": r["error_type"],
             "stage": "설명 작성" if r["write_ms"] is not None else "키워드 추출",
             "ms": r["total_ms"],
@@ -164,7 +166,7 @@ class OpsService:
         calls = sum(kinds.values())
         return {
             "calls": calls, "rejected": rejected, "attempts": calls - rejected, "ok": kinds["ok"],
-            "ai_failed": {KIND_NAME[k]: kinds[k] for k in ("timeout", "ai_minute", "ai_daily")},
+            "ai_failed": {KIND_NAME[k]: kinds[k] for k in ("timeout", "ai_minute", "ai_daily", "ai_server")},
         }
 
     # 기록이 없는 날은 0이 아니라 null이다. 기록 시작 전 날짜는 랭킹 집계의 성공 횟수만 old_ok로 준다.
@@ -228,7 +230,7 @@ class OpsService:
             "error": svc.error, "enabled": svc.enabled, "last": None, "fail_streak": 0,
             "days": [], "runs": [], "gaps": [], "gap_count": 0, "calls": 0, "ok": 0,
         }
-        if not first:
+        if not latest:
             result["days"] = [{"day": d, "slots": "-" * SLOTS_PER_DAY, "failed": 0, "missing": 0} for d in labels]
             return result
         for r in latest:
@@ -241,7 +243,7 @@ class OpsService:
         for r in await self.repo.cron_runs(labels[0], labels[-1]):
             at = _kst(r["planned_at"])
             runs[at.replace(minute=at.minute // SLOT_MINUTES * SLOT_MINUTES, second=0, microsecond=0)] = r
-        # 이 구간 안에서 비어 있는 칸만 '호출 기록 없음'이다. 밖은 수집 전이거나 아직 오지 않은 시간이다.
+        # 이 구간 안에서 비어 있는 칸은 크론이 끊겼거나 우리가 이력을 못 가져온 것이다. 밖은 수집 전이거나 아직 오지 않은 시간이다.
         first_at = _kst(first)
         until = max(_kst(latest[0]["planned_at"]), svc.fetched_at.astimezone(KST) - timedelta(minutes=SLOT_MINUTES)
                     if svc.fetched_at else first_at)
@@ -294,10 +296,12 @@ class OpsService:
         calls, failed = last_24h["calls"], last_24h["failed"]
         if cron["enabled"] is False:
             problems.append(("크론이 꺼져 있음", "cron-job.org에서 다시 켜야 서버가 잠들지 않습니다."))
+        elif cron["error"] or not cron["last"]:
+            pass  # 지금 상태를 모른다. 옛 기록으로 판정하지 않는다.
         elif cron["fail_streak"] >= CRON_ALERT_FAILURES:
             problems.append((f"크론 {cron['fail_streak']}회 연속 실패",
                              f"마지막 결과는 {cron['last']['result']}입니다. cron-job.org 실행 이력을 확인하세요."))
-        elif cron["enabled"] and cron["last"] and cron_history_service.fetched_at - datetime.fromisoformat(cron["last"]["at"]) > CRON_LATE:
+        elif cron_history_service.fetched_at - datetime.fromisoformat(cron["last"]["at"]) > CRON_LATE:
             problems.append(("크론 호출이 끊김", "켜져 있는데 30분 넘게 호출 기록이 없습니다."))
         if failed >= 3 and failed >= calls * 0.1:
             problems.append(("해몽 실패 증가", f"최근 24시간 {calls}회 중 {failed}회 실패했습니다."))
@@ -305,6 +309,7 @@ class OpsService:
             return {"level": "bad", "title": "확인 필요: " + ", ".join(p[0] for p in problems),
                     "text": " ".join(p[1] for p in problems)}
         ai = f"최근 24시간 해몽 {calls}회 중 {failed}회 실패했습니다."
-        if cron["error"]:
-            return {"level": "unknown", "title": "크론 상태를 가져오지 못함", "text": f"{cron['error']} {ai}"}
+        if cron["error"] or not cron["last"]:
+            return {"level": "unknown", "title": "크론 상태를 확인할 수 없음",
+                    "text": f"{cron['error'] or '크론은 켜져 있지만 실행 기록이 아직 없습니다.'} {ai}"}
         return {"level": "ok", "title": "정상", "text": f"크론이 {SLOT_MINUTES}분마다 호출 중입니다. {ai}"}
