@@ -52,7 +52,7 @@ services:
       - key: OPS_PASSWORD
         sync: false
       # cron-job.org API 키. 관리 페이지가 크론 상태와 실행 이력을 읽는다. 비워두면 크론 칸만 비어 있다.
-      - key: CRONJOB_API_KEY
+      - key: CRON_KEY
         sync: false
       - key: JWT_SECRET_KEY
         sync: false

@@ -27,9 +27,9 @@ class CronHistoryService:
 
     # 예외를 밖으로 내지 않는다. 실패해도 해몽과 관리 페이지의 나머지는 그대로 동작한다.
     async def refresh(self) -> None:
-        key = os.getenv("CRONJOB_API_KEY")
+        key = os.getenv("CRON_KEY")
         if not key:
-            self.error = "CRONJOB_API_KEY가 설정되지 않았습니다."
+            self.error = "CRON_KEY가 설정되지 않았습니다."
             return
         now = datetime.now(timezone.utc)
         if self._tried_at and now - self._tried_at < MIN_INTERVAL:
