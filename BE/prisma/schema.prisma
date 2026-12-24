@@ -90,6 +90,16 @@ model ChatRoom {
   @@map("chat_rooms")
 }
 
+// 서버 깨우기 크론(cron-job.org)의 실행 이력. cron-job.org가 최근 50회만 보여 줘서 옮겨 저장한다.
+model CronRun {
+  planned_at  DateTime @id(map: "PK_CRON_RUNS") @db.Timestamptz(6) // 예정 시각. 10분마다 하나다
+  status      Int // cron-job.org 상태 번호. 1이 성공이고 뜻은 opsService.py의 CRON_STATUS에 있다
+  http_status Int?
+  duration_ms Int
+
+  @@map("cron_runs")
+}
+
 model CustomerInquiry {
   inquiry_id  BigInt    @id(map: "PK_CUSTOMER_INQUIRIES") @default(autoincrement())
   user_id     BigInt
