@@ -1,5 +1,5 @@
 from app.repositories.chatRepository import ChatRepository
-from app.schemas.chatSchema import AIAnalysisResponse
+from app.schemas.chatSchema import AIAnalysisResponse, NightDiaryGenerationResponse
 from app.core.ai.langchainManager import analyze_dream_chat, generate_diary_content, generate_vector_embedding
 from app.core.ai.imageManager import ImageManager
 from app.core import storage
@@ -98,12 +98,15 @@ class ChatService:
 
         image_url = await self._generate_and_save_image(room_id, diary_result.image_prompt)
 
-        return {
-        "title": diary_result.title,
-        "content": diary_result.content,
-        "tags": diary_result.tags,
-        "image_url": image_url
-    }
+        response = {
+            "title": diary_result.title,
+            "content": diary_result.content,
+            "tags": diary_result.tags,
+            "image_url": image_url,
+        }
+        if isinstance(diary_result, NightDiaryGenerationResponse):
+            response["events"] = diary_result.finalized_events()
+        return response
     
     async def _generate_and_save_image(self, room_id: int, image_prompt: str):
         try:

@@ -59,6 +59,7 @@ class _ReviewChatPageState extends State<ReviewChatPage> {
       memo = value('memo');
     }
     if (!editedFields.contains('등장인물') && data['characters'] is List) {
+      if (widget.routine == Routine.night) characters.clear();
       characters.addAll((data['characters'] as List).whereType<String>());
     }
   }
@@ -280,6 +281,7 @@ class _ReviewChatPageState extends State<ReviewChatPage> {
     if (result != null && mounted)
       setState(() {
         editedFields.add(label);
+        if (widget.routine == Routine.night && label == '감정') feelings.clear();
         save(result);
       });
   }
