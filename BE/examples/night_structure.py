@@ -1,18 +1,6 @@
 """Night 대화의 처리 시점 검토용 예제. 모델 호출과 DB 저장은 하지 않는다."""
 from dataclasses import dataclass, field
-import re
-import unicodedata
-
-# dreamGapJudge.EMOTIONS와 같은 순서. 운영 연결 시 모델 초기화와 별개로 공유할 것.
-LABELS = ("행복", "기대", "설렘", "편안", "불안", "분노", "슬픔", "피로", "놀람")
-ALIASES = {
-    "행복함": "행복", "피곤함": "피로", "화남": "분노", "편안함": "편안",
-    "불안함": "불안", "긴장": "불안", "걱정": "불안", "초조": "불안",
-}
-
-
-def clean(value):
-    return " ".join(unicodedata.normalize("NFC", value or "").split()) or None
+from app.core.night_structure import classify, clean
 
 
 @dataclass
@@ -41,15 +29,6 @@ class EventDraft:
 
     def finalize(self):
         raw = self.values.get("emotions")
-        labels, unresolved = [], []
-        for token in re.split(r"[,·/;]", raw or ""):
-            phrase = clean(token)
-            if not phrase:
-                continue
-            label = ALIASES.get(phrase, phrase)
-            if label not in LABELS or (len(labels) >= 3 and label not in labels):
-                unresolved.append(phrase)
-            elif label not in labels:
-                labels.append(label)
+        labels, unresolved = classify(raw)
         return {**self.values, "emotion_labels": labels or None,
                 "unresolved": unresolved, "edited": sorted(self.edited)}

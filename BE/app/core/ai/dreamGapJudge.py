@@ -6,11 +6,11 @@ from typing import Literal
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
+from app.core.night_structure import LABELS as EMOTIONS
 from app.core.ai.langchainManager import tag_llm
 
 REASONS = ("ok", "no_match", "context_mismatch", "underexplained", "new_word")
 PERSON_TYPES = ("본인", "가족", "연인", "친구", "직장 사람", "학교 사람", "아는 사람", "낯선 사람", "유명인", "사람이 아닌 존재")
-EMOTIONS = ("행복", "기대", "설렘", "편안", "불안", "분노", "슬픔", "피로", "놀람")
 LIFE_DOMAINS = ("업무", "학업", "인간관계", "연애", "가족", "금전", "건강", "진로", "일상")
 MIND_STATES = ("압박감", "통제상실", "갈등", "상실감", "회피", "고립감", "죄책감", "기대감", "해방감", "무기력")
 

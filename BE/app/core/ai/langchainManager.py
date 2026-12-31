@@ -2,7 +2,7 @@ import os
 from langchain_google_genai import ChatGoogleGenerativeAI,GoogleGenerativeAIEmbeddings
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import PydanticOutputParser
-from app.schemas.chatSchema import AIAnalysisResponse, NightAnalysisResponse, DiaryGenerationResponse
+from app.schemas.chatSchema import AIAnalysisResponse, NightAnalysisResponse, DiaryGenerationResponse, NightDiaryGenerationResponse
 
 # .env에서 불러온 API 키를 자동 인식하여 모델을 세팅합니다.
 llm = ChatGoogleGenerativeAI(model="gemini-3.1-flash-lite", temperature=0.7)
@@ -64,6 +64,8 @@ NIGHT_CHAT_PROMPT = """당신은 사용자의 하루 이야기를 함께 정리�
 - 사용자가 직접 말한 사실만 인정하세요. 사용자가 말하지 않은 감정, 신체 반응, 원인, 해결 여부를 단정하지 마세요.
 - AI의 과거 발언은 사실의 근거가 아닙니다. 사용자의 정정은 이전 정보보다 우선합니다.
 
+감정은 분류하지 말고 원래 표현을 유지하세요. 모호한 감정은 필요할 때 한 번만 구체적으로 물어보세요.
+고유명사만으로 사람이나 관계를 추측하지 말고 맥락이 필요하면 한 번만 확인하세요.
 [다음 질문 선택]
 1. 최신 메시지의 질문·요청에 먼저 답하고, 사용자가 이야기 중인 사건을 이어가세요.
 2. 내부적으로 이전 USER 발언과 최신 메시지에서 있었던 일(situation), 등장인물(characters), 장소(place), 감정(emotions), 기타 메모(memo)를 누적 정리하세요.
@@ -129,6 +131,8 @@ story_details에는 대화에서 사용자가 직접 말한 사실만 누적 정
 diary_parser = PydanticOutputParser(pydantic_object=DiaryGenerationResponse)
 
 # [아침용] 환상적인 이야기 작가
+night_diary_parser = PydanticOutputParser(pydantic_object=NightDiaryGenerationResponse)
+
 MORNING_DIARY_PROMPT = """당신은 사용자의 단편적인 꿈 내용을 한 편의 생생한 1인칭 판타지 단편 소설로 재창조하는 프로 웹소설 작가입니다.
 이 글은 일기나 회고록이 절대 아닙니다. 현실에서의 회상 없이, 오직 꿈속에서 겪은 사건들을 자유롭게 이어나가며 재미있는 이야기로 풀어내세요.
 
@@ -165,6 +169,11 @@ NIGHT_DIARY_PROMPT = """당신은 사용자의 하루 일과 대화를 바탕으
 
 [중요 지침] 사용자가 선택한 핵심 키워드: {selected_keywords}
 선택한 키워드와 사용자의 발언이 뒷받침하는 내용만 반영하세요.
+[사건 구조화]
+events에 실제 사건별로 한 항목씩 작성하세요. 사건이 없으면 빈 목록입니다.
+최종 확인 화면에서 정정하거나 지운 값은 본문과 사건 모두에 우선 적용하세요. 입력 없음은 null입니다.
+인물 이름과 관계를 짝지어 기록하세요. 모르는 값은 null로 두고 다른 사건에서 가져오지 마세요.
+감정은 타인의 감정과 부정된 표현을 제외하고 본인의 표현을 그대로 남기세요.
 [사실 보존]
 USER 발언에서 확인된 사건·장소·등장인물·감정만 기록하세요. AI가 질문하거나 추측한 내용, 대화 예시를 사용자 경험으로 쓰지 마세요.
 정정된 정보는 최신 내용을 사용하세요. 미확인·생략된 항목을 상상으로 채우지 마세요.
@@ -189,12 +198,13 @@ async def generate_diary_content(history: str, selected_keywords: list[str], rou
         ("system", system_instruction),
         ("user", "대화 내역:\n{history}")
     ])
-    diary_chain = prompt | llm | diary_parser
+    parser = diary_parser if system_instruction == MORNING_DIARY_PROMPT else night_diary_parser
+    diary_chain = prompt | llm | parser
     
     return await diary_chain.ainvoke({
         "history": history,
         "selected_keywords": keywords_str,
-        "format_instructions": diary_parser.get_format_instructions()
+        "format_instructions": parser.get_format_instructions()
     })
 
 #콘텐츠 내용을 받아서 벡터 데이터로 입력
